@@ -48,18 +48,6 @@ public class ProcessesService {
     private static final CalvalusToOGCProcessTranslator CALVALUS_TO_OGC_PROCESS_TRANSLATOR = new CalvalusToOGCProcessTranslator();
     private static final String PRODUCTION_TYPE_DIR = "production-types";
 
-    @OPTIONS
-    public Response options() {
-        LOG.info("options called for /processes");
-        return Response.ok("")
-                .header("Access-Control-Allow-Origin", "http://127.0.0.1:33495")
-                .header("Access-Control-Allow-Headers", "origin, content-type, accept, authorization")
-                .header("Access-Control-Allow-Credentials", "true")
-                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-                .header("Access-Control-Max-Age", "1209600")
-                .build();
-    }
-
     @GET
     @Produces({MediaType.APPLICATION_JSON})
     public Response list(
@@ -118,11 +106,6 @@ public class ProcessesService {
             linksObject.put("rel", "self");
             linksObject.put("type", "application/json");
             return Response.ok(objectMapper.writeValueAsString(accu))
-                .header("Access-Control-Allow-Origin", "http://127.0.0.1:33495")
-                .header("Access-Control-Allow-Headers", "origin, content-type, accept, authorization")
-                .header("Access-Control-Allow-Credentials", "true")
-                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-                .header("Access-Control-Max-Age", "1209600")
                     .build();
         } catch (Exception e) {
             LOG.log(Level.SEVERE, e.getMessage(), e);
@@ -130,11 +113,6 @@ public class ProcessesService {
                     Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                             .entity(e.getMessage())
                             .type(MediaType.TEXT_PLAIN)
-                .header("Access-Control-Allow-Origin", "http://127.0.0.1:33495")
-                .header("Access-Control-Allow-Headers", "origin, content-type, accept, authorization")
-                .header("Access-Control-Allow-Credentials", "true")
-                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-                .header("Access-Control-Max-Age", "1209600")
                             .build());
         }
     }
@@ -161,19 +139,6 @@ public class ProcessesService {
         linksObject.put("title", "process description");
     }
 
-    @OPTIONS
-    @Path("/{packageTildeName}")
-    public Response options2(
-            @PathParam("packageTildeName") String pkgAndName) {
-        LOG.info("options called for /processes/" + pkgAndName);
-        return Response.ok("")
-                .header("Access-Control-Allow-Origin", "http://127.0.0.1:33495")
-                .header("Access-Control-Allow-Headers", "origin, content-type, accept, authorization")
-                .header("Access-Control-Allow-Credentials", "true")
-                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-                .header("Access-Control-Max-Age", "1209600")
-                .build();
-    }
     @GET
     @Path("/{packageTildeName}")
     @Produces({ MediaType.APPLICATION_JSON })
@@ -210,22 +175,12 @@ public class ProcessesService {
                     OGCProcessDescription ogcProcessDescription =
                             CALVALUS_TO_OGC_PROCESS_TRANSLATOR.toOgcProcessDescription(
                                     calvalusFullDescriptor.processorDescriptor, pkgAndName);
-                    return Response.ok(ogcProcessDescription)
-                .header("Access-Control-Allow-Origin", "*")
-                .header("Access-Control-Allow-Headers", "origin, content-type, accept, authorization")
-                .header("Access-Control-Allow-Credentials", "true")
-                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-                .header("Access-Control-Max-Age", "1209600").build();
+                    return Response.ok(ogcProcessDescription).build();
                 }
             }
             return Response
                     .status(Response.Status.NOT_FOUND)
                     .entity("processor descriptor  " + pkg + "/" + name + " not found in cache")
-                .header("Access-Control-Allow-Origin", "http://127.0.0.1:33495")
-                .header("Access-Control-Allow-Headers", "origin, content-type, accept, authorization")
-                .header("Access-Control-Allow-Credentials", "true")
-                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-                .header("Access-Control-Max-Age", "1209600")
                     .build();
 
         } catch (Exception e) {
@@ -234,11 +189,6 @@ public class ProcessesService {
                     Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                             .entity(e.getMessage())
                             .type(MediaType.TEXT_PLAIN)
-                .header("Access-Control-Allow-Origin", "http://127.0.0.1:33495")
-                .header("Access-Control-Allow-Headers", "origin, content-type, accept, authorization")
-                .header("Access-Control-Allow-Credentials", "true")
-                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-                .header("Access-Control-Max-Age", "1209600")
                             .build());
         }
     }
