@@ -12,19 +12,16 @@ import org.apache.hadoop.mapred.JobStatus;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.logging.Logger;
 
 public class CalvalusToOGCProcessTranslator {
     private static final Logger LOG = CalvalusLogger.getLogger();
-    public OGCProcessDescription toOgcProcessDescription(CalvalusProcessorDescriptor calvalusDescriptor) {
+    public static OGCProcessDescription toOgcProcessDescription(CalvalusProcessorDescriptor calvalusDescriptor) {
         return toOgcProcessDescription(calvalusDescriptor, null);
     }
 
-    public OGCProcessDescription toOgcProcessDescription(CalvalusProcessorDescriptor calvalusDescriptor, String processId) {
+    public static OGCProcessDescription toOgcProcessDescription(CalvalusProcessorDescriptor calvalusDescriptor, String processId) {
         OGCProcessDescription ogcProcessDescription = new OGCProcessDescription();
 
         HashMap<String, OGCInputDescription> inputDescriptions = new HashMap<>();
@@ -73,7 +70,7 @@ public class CalvalusToOGCProcessTranslator {
      * @param type Type as declared in the Calvalus processor descriptor
      * @return a valid OGC schema type or null if none was found
      */
-    public String convertCalvalusToOgcSchemaType(String type) {
+    public static String convertCalvalusToOgcSchemaType(String type) {
         switch (type) {
             case "array":
                 return "array";
@@ -95,7 +92,7 @@ public class CalvalusToOGCProcessTranslator {
         }
     }
 
-    private ObjectNode createSchemaFromParameter(String type, String defaultValue) {
+    private static ObjectNode createSchemaFromParameter(String type, String defaultValue) {
         ObjectMapper objectMapper = new ObjectMapper();
 
         ObjectNode schema = objectMapper.createObjectNode();
@@ -242,5 +239,21 @@ public class CalvalusToOGCProcessTranslator {
         }
 
         return null;
+    }
+
+    public static OGCProcessSummary processorToProcessSummary(Processor processor, String requestUrl) {
+        OGCProcessSummary summary = new OGCProcessSummary();
+        summary.id = processor.getFullName();
+        summary.version = processor.getVersion();
+        summary.jobControlOptions = new ArrayList<>();
+        summary.jobControlOptions.add(OGCJobControlOption.ASYNC_EXECUTE);
+        summary.outputTransmission = new ArrayList<>();
+        summary.outputTransmission.add(OGCTransmissionMode.REFERENCE);
+        summary.links = new ArrayList<>();
+        OGCLink link = OGCLink.self(requestUrl + "/" + processor.getFullName());
+        link.title = "Process description";
+        summary.links.add(link);
+
+        return summary;
     }
 }

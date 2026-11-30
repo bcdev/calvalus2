@@ -1,8 +1,10 @@
 package com.bc.calvalus.ogcapiprocesses;
 
 import com.bc.calvalus.commons.CalvalusLogger;
+import com.bc.calvalus.ogcapiprocesses.model.OGCLink;
 import com.bc.calvalus.ogcapiprocesses.model.OGCProcessDescription;
 import com.bc.calvalus.ogcapiprocesses.model.CalvalusFullProcessorDescriptor;
+import com.bc.calvalus.ogcapiprocesses.model.OGCProcessList;
 import com.bc.calvalus.production.cli.CalvalusHadoopConnection;
 import com.bc.calvalus.production.cli.CalvalusHadoopParameters;
 import com.bc.calvalus.production.cli.CalvalusHadoopRequestConverter;
@@ -10,8 +12,6 @@ import com.bc.calvalus.production.util.DescriptorUtils;
 import com.bc.calvalus.upload.Utils;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.jersey.api.NotFoundException;
 import org.apache.hadoop.mapred.JobConf;
 import org.apache.hadoop.mapred.RunningJob;
@@ -20,7 +20,6 @@ import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
-import javax.ws.rs.OPTIONS;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
@@ -34,6 +33,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -45,7 +45,6 @@ public class ProcessesService {
 
     private static final Logger LOG = CalvalusLogger.getLogger();
     private static final String PACKAGE_SEPARATOR = "~";
-    private static final CalvalusToOGCProcessTranslator CALVALUS_TO_OGC_PROCESS_TRANSLATOR = new CalvalusToOGCProcessTranslator();
     private static final String PRODUCTION_TYPE_DIR = "production-types";
 
     @GET
@@ -62,51 +61,20 @@ public class ProcessesService {
             final String serviceName = Paths.get(requestUrl).subpath(2, 3).toString();  // TODO check path
             final String catalinaHome = System.getProperty("catalina.home");
             final String serviceDir = catalinaHome + "/content/" + serviceName;
-            //final DescriptorUtils.IdMatcher idMatcher = new DescriptorUtils.IdMatcher(null);
-            final DescriptorUtils.RoleMatcher roleMatcher = new DescriptorUtils.RoleMatcher(username, userRoles);
+            // TODO Can be initialized once for the service, as the serviceDir is constant
+            final ProcessorRepository processorRepository = new ProcessorRepository(serviceDir);
 
-            ObjectMapper objectMapper = new ObjectMapper();
-            ObjectNode accu = objectMapper.createObjectNode();
-            ArrayNode processes = accu.putArray("processes");
-            
-            // find packages and descriptor files in packages
-            final File[] processorPackageDirs = new File(serviceDir).listFiles(
-                    (File file, String name) -> new File(file, name).isDirectory()
-            );
-            if (processorPackageDirs != null) {
-                for (File processorPackageDir : processorPackageDirs) {
-                    final String[] processorDescriptorFilenames = processorPackageDir.list(
-                            (File _file, String name) -> name.endsWith("-descriptor.json")
-                    );
-                    if (processorDescriptorFilenames != null) {
-                        for (String filename : processorDescriptorFilenames) {
-                            
-                            // check authorisation to see this processor
-                            final String processorName = filename.substring(
-                                    0,
-                                    filename.length() - "-descriptor.json".length()
-                            );
-                            if (//idMatcher.matches(processorPackageDir.getName() + "/" + processorName) &&
-                                    roleMatcher.matches(processorPackageDir, filename)) {
-                                
-                                // create process JSON structure
-                                final String packageName = processorPackageDir.getName();
-                                final String version = packageName.substring(packageName.lastIndexOf('-')+1);
-                                addProcessToOgcApiProcesses(
-                                        packageName + PACKAGE_SEPARATOR + processorName, version, requestUrl, processes
-                                );
-                            }
-                        }
-                    }
-                }
+            OGCProcessList processList = new OGCProcessList();
+            processList.processes = new ArrayList<>();
+            processList.links = new ArrayList<>();
+
+            for (Processor processor : processorRepository.getProcessors(username, userRoles, true)) {
+                processList.processes.add(CalvalusToOGCProcessTranslator.processorToProcessSummary(processor, requestUrl));
             }
-            ArrayNode links = accu.putArray("links");
-            ObjectNode linksObject = links.addObject();
-            linksObject.put("href", requestUrl);
-            linksObject.put("rel", "self");
-            linksObject.put("type", "application/json");
-            return Response.ok(objectMapper.writeValueAsString(accu))
-                    .build();
+
+            OGCLink self = OGCLink.self(requestUrl);
+            processList.links.add(self);
+            return Response.ok(processList).build();
         } catch (Exception e) {
             LOG.log(Level.SEVERE, e.getMessage(), e);
             throw new WebApplicationException(e,
@@ -115,28 +83,6 @@ public class ProcessesService {
                             .type(MediaType.TEXT_PLAIN)
                             .build());
         }
-    }
-
-    private static void addProcessToOgcApiProcesses(
-            String processorName,
-            String version,
-            String requestUrl,
-            ArrayNode processes
-    ) {
-        ObjectNode processObject = processes.addObject();
-        processObject.put("id", processorName);
-        processObject.put("title", processorName);
-        processObject.put("version", version);
-        ArrayNode jobControlOptions = processObject.putArray("jobControlOptions");
-        jobControlOptions.add("async-execute");
-        ArrayNode outputTransmission = processObject.putArray("outputTransmission");
-        outputTransmission.add("reference");
-        ArrayNode links = processObject.putArray("links");
-        ObjectNode linksObject = links.addObject();
-        linksObject.put("href", requestUrl + "/" + processorName);
-        linksObject.put("type", "application/json");
-        linksObject.put("rel", "self");
-        linksObject.put("title", "process description");
     }
 
     @GET
@@ -173,7 +119,7 @@ public class ProcessesService {
                     CalvalusFullProcessorDescriptor calvalusFullDescriptor =
                             jsonParser.readValue(descriptorContent, CalvalusFullProcessorDescriptor.class);
                     OGCProcessDescription ogcProcessDescription =
-                            CALVALUS_TO_OGC_PROCESS_TRANSLATOR.toOgcProcessDescription(
+                            CalvalusToOGCProcessTranslator.toOgcProcessDescription(
                                     calvalusFullDescriptor.processorDescriptor, pkgAndName);
                     return Response.ok(ogcProcessDescription).build();
                 }

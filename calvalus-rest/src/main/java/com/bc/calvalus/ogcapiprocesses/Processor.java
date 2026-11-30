@@ -6,6 +6,7 @@ public class Processor {
     private final String name;
     private final String packageName;
     public static final String DESCRIPTOR_SUFFIX = "-descriptor.json";
+    private static final String PACKAGE_SEPARATOR = "~";
 
     public Processor(String packageName, String name) {
         this.name = name;
@@ -22,6 +23,11 @@ public class Processor {
 
     public String getName() {
         return name;
+    }
+
+    // TODO naming vs getName
+    public String getFullName() {
+        return packageName + PACKAGE_SEPARATOR + name;
     }
 
     public String getDescriptorFilename() {
