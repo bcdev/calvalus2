@@ -1,16 +1,18 @@
 package com.bc.calvalus.ogcapiprocesses;
 
 import com.bc.calvalus.commons.CalvalusLogger;
+import com.bc.calvalus.ogcapiprocesses.model.CalvalusFullProcessorDescriptor;
 import com.bc.calvalus.ogcapiprocesses.model.CalvalusProcessorDescriptor;
 import com.bc.calvalus.production.util.DescriptorUtils;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.io.File;
-import java.io.IOException;
+import java.io.*;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 /**
  * TODO api doc
@@ -25,8 +27,9 @@ public class ProcessorRepository {
     // get descriptor for process (if accessible)
 
     private static final Logger LOG = CalvalusLogger.getLogger();
-    private Set<Processor> processors;
+    private final Set<Processor> processors;
     private final String localProcessorPackageDir;
+    private final ObjectMapper parser = new ObjectMapper();
     public final String DESCRIPTOR_SUFFIX = "-descriptor.json";
 
     public ProcessorRepository(String localProcessorPackageDir) {
@@ -102,5 +105,17 @@ public class ProcessorRepository {
 
     public String getLocalProcessorPackageDir() {
         return localProcessorPackageDir;
+    }
+
+    public CalvalusProcessorDescriptor readDescriptor(Processor processor, File root, String username, String[] userRoles) throws FileNotFoundException, IOException {
+        final DescriptorUtils.RoleMatcher roleMatcher = new DescriptorUtils.RoleMatcher(username, userRoles);
+        BufferedReader reader = new BufferedReader(new FileReader(processor.getDescriptorPath(root)));
+        String descriptorContent = reader.lines().collect(Collectors.joining(System.lineSeparator()));
+        if (!roleMatcher.matches(descriptorContent)) {
+            return null;
+        }
+
+        CalvalusFullProcessorDescriptor descriptor = parser.readValue(descriptorContent, CalvalusFullProcessorDescriptor.class);
+        return descriptor.processorDescriptor;
     }
 }
