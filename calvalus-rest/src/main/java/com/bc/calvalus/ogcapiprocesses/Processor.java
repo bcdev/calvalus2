@@ -17,6 +17,16 @@ public class Processor {
         return new Processor(packageName, nameFromDescriptorFilename(descriptorFilename));
     }
 
+    public static Processor fromFullName(String fullName) {
+        final int pos = fullName.indexOf(PACKAGE_SEPARATOR);
+        if (pos == -1) {
+            throw new IllegalArgumentException("Invalid package name " + fullName + ". Expected format <package>" + PACKAGE_SEPARATOR + "<processorName>");
+        }
+        final String pkg = fullName.substring(0, pos);
+        final String name = fullName.substring(pos + 1);
+        return new Processor(pkg, name);
+    }
+
     public String getVersion() {
         return packageName.substring(packageName.lastIndexOf('-')+1);
     }
@@ -48,6 +58,14 @@ public class Processor {
 
     public File getPackageDir(String root) {
         return new File(root, packageName);
+    }
+
+    public File getDescriptorPath(File root) {
+        return new File(root, packageName + "/" + getDescriptorFilename());
+    }
+
+    public File getDescriptorPath(String root) {
+        return new File(root, packageName + "/" + getDescriptorFilename());
     }
 
     public String getPackageName() {
