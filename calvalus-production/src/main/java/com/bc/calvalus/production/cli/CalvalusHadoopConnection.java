@@ -21,20 +21,17 @@ import org.apache.hadoop.mapred.JobID;
 import org.apache.hadoop.mapred.JobStatus;
 import org.apache.hadoop.mapred.RunningJob;
 import org.apache.hadoop.mapred.TaskCompletionEvent;
+import org.apache.hadoop.mapreduce.TypeConverter;
 import org.apache.hadoop.security.UserGroupInformation;
+import org.apache.hadoop.yarn.api.records.ApplicationReport;
+import org.apache.hadoop.yarn.client.api.YarnClient;
 import org.esa.snap.core.gpf.annotations.ParameterBlockConverter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.PrivilegedExceptionAction;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Spliterator;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -46,6 +43,7 @@ public class CalvalusHadoopConnection {
     };
     private final UserGroupInformation remoteUser;
     private JobClient jobClient;
+    private YarnClient yarnClient;
 
     public CalvalusHadoopConnection(String userName) {
         remoteUser = UserGroupInformation.createRemoteUser(userName);
@@ -54,6 +52,20 @@ public class CalvalusHadoopConnection {
     public void createJobClient(Configuration hadoopParameters) throws IOException, InterruptedException {
         jobClient = remoteUser.doAs((PrivilegedExceptionAction<JobClient>) () -> new JobClient(new JobConf(hadoopParameters)));
     }
+    public void createYarnClient(Configuration hadoopParameters) {
+        if (yarnClient == null) {
+            yarnClient = YarnClient.createYarnClient();
+            yarnClient.init(hadoopParameters);
+            yarnClient.start();
+        }
+    }
+
+    public void close() {
+        if (yarnClient != null) {
+            yarnClient.stop();
+        }
+    }
+
 
     public RunningJob submitJob(JobConf jobConf) throws IOException {
         return jobClient.submitJob(jobConf);
@@ -69,6 +81,18 @@ public class CalvalusHadoopConnection {
 
     public JobStatus[] getAllJobs() throws IOException {
         return jobClient.getAllJobs();
+    }
+
+    public JobStatus[] getAllJobsOfUser(String username, Configuration hadoopParameters) throws IOException, InterruptedException {
+        List<ApplicationReport> applications = remoteUser.doAs(
+                (PrivilegedExceptionAction<List<ApplicationReport>>) () -> yarnClient.getApplications(null, Collections.singleton(username), Collections.singleton("MAPREDUCE"), null)
+        );
+        org.apache.hadoop.mapreduce.JobStatus[] statuses = TypeConverter.fromYarnApps(applications, hadoopParameters);
+        JobStatus[] result = new JobStatus[statuses.length];
+        for (int i = 0; i < statuses.length; i++) {
+            result[i] = JobStatus.downgrade(statuses[i]);
+        }
+        return result;
     }
 
     public RunningJob getJob(JobID jobId) throws IOException {

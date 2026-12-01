@@ -70,9 +70,8 @@ public class JobsService {
                     null,
                     calvalusConfig
             );
-            hadoopConnection.createJobClient(hadoopParameters);
-            //
-            List<JobStatus> hadoopJobStatuses = Arrays.stream(hadoopConnection.getAllJobs()).filter(status -> username.equals(status.getUsername())).collect(Collectors.toList());
+            hadoopConnection.createYarnClient(hadoopParameters);
+            JobStatus[] hadoopJobStatuses = hadoopConnection.getAllJobsOfUser(username, hadoopParameters);
             ArrayList<OGCStatusInfo> jobs = new ArrayList<>();
             ArrayList<OGCLink> links = new ArrayList<>();
             OGCJobList jobList = new OGCJobList();
@@ -81,7 +80,7 @@ public class JobsService {
 
             for (JobStatus jobStatus : hadoopJobStatuses) {
                 String jobID = jobStatus.getJobID().toString();
-                OGCJobStatus ogcJobStatus = CALVALUS_TO_OGC_PROCESS_TRANSLATOR.getOgcJobStatus(jobStatus);
+                OGCJobStatus ogcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(jobStatus);
                 if (ogcJobStatus == null) {
                     throw new IllegalArgumentException("OGC Job status for jobID '" + jobID + "' is null, hadoop Job status: " + jobStatus + " with run state: " + jobStatus.getRunState());
                 }
@@ -119,11 +118,12 @@ public class JobsService {
             @PathParam("jobID") String jobID
             //OGCStatusInfo requestContent
     ) {
+        CalvalusHadoopConnection hadoopConnection = null;
         try {
             final String requestUrl = request.getRequestURL().toString();
             final String username = Utils.getUserName(request, context);
             final String catalinaHome = System.getProperty("catalina.home");
-            final CalvalusHadoopConnection hadoopConnection = new CalvalusHadoopConnection(username);
+            hadoopConnection = new CalvalusHadoopConnection(username);
             final String serviceName = Paths.get(requestUrl).subpath(2, 3).toString();  // TODO check path
             final File calvalusConfigPath = new File(catalinaHome + "/content/" + serviceName + "/calvalus.properties");
             final Properties calvalusConfig = CalvalusHadoopRequestConverter.collectConfigParameters(calvalusConfigPath);
@@ -163,6 +163,10 @@ public class JobsService {
                     .type(MediaType.TEXT_PLAIN)
                     .entity(e.getMessage())
                     .build();
+        } finally {
+            if (hadoopConnection != null) {
+                hadoopConnection.close();
+            }
         }
     }
 }

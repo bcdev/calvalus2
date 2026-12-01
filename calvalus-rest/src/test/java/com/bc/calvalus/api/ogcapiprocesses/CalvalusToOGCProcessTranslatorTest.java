@@ -2,6 +2,7 @@ package com.bc.calvalus.api.ogcapiprocesses;
 
 import com.bc.calvalus.ogcapiprocesses.CalvalusToOGCProcessTranslator;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ public class CalvalusToOGCProcessTranslatorTest {
     // @Test
     public void testInjectCollections() {
         //JsonNode areaTimeCollectionInput = CalvalusToOGCProcessTranslator.productInputSchema(COLLECTIONS);
-        JsonNode areaTimeCollectionInput = CalvalusToOGCProcessTranslator.productInputSchema();
+        JsonNode areaTimeCollectionInput = JsonNodeFactory.instance.objectNode(); //  CalvalusToOGCProcessTranslator.productInputSchema();
         JsonNode actualCollectionsNode = areaTimeCollectionInput.at(COLLECTIONS_PATH);
         assertTrue(actualCollectionsNode.isArray());
         List<String> actualCollections = new ArrayList<>();
