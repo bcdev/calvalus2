@@ -18,4 +18,10 @@ public class OGCInputDescription extends OGCDescriptionType {
 
      /** required */
     public JsonNode schema;
+
+    public static OGCInputDescription withSchema(JsonNode schema) {
+        OGCInputDescription d = new OGCInputDescription();
+        d.schema = schema;
+        return d;
+    }
 }
