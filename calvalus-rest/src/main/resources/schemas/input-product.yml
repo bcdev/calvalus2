@@ -11,7 +11,7 @@ input_types:
       title: Bounding Box
     time_selection:
       type: string
-      format: date-time
+      format: date
     identifier:
       type: string
       summary: summary
