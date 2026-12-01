@@ -17,8 +17,8 @@ input_types:
       summary: summary
       description: The product identifier
       title: Product Identifier
-    time_range:
-      title: Time range
+    date_range:
+      title: Date range
       description: Choose a time (right edge exclusive)
       type: object
       x-ui-layout: row
@@ -35,14 +35,14 @@ input_types:
       enum:
         $ref: "#/collections"
 
-    map_time_range:
+    map_date_range:
       title: Map with time range
       type: object
       properties:
         bbox:
           $ref: "#/input_types/schemas/bounding_box"
-        time_range:
-          $ref: "#/input_types/schemas/time_range"
+        date_range:
+          $ref: "#/input_types/schemas/date_range"
         #collection:
         #  $ref: "#/input_types/schemas/collection"
 
@@ -50,5 +50,5 @@ calvalus_input:
   schema:
     title: Input Product Selection
     oneOf:
-      - $ref: "#/input_types/schemas/map_time_range"
+      - $ref: "#/input_types/schemas/map_date_range"
       - $ref: "#/input_types/schemas/identifier"

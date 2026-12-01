@@ -1,10 +1,7 @@
 package com.bc.calvalus.ogcapiprocesses;
 
 import com.bc.calvalus.commons.CalvalusLogger;
-import com.bc.calvalus.ogcapiprocesses.model.OGCLink;
-import com.bc.calvalus.ogcapiprocesses.model.OGCProcessDescription;
-import com.bc.calvalus.ogcapiprocesses.model.CalvalusFullProcessorDescriptor;
-import com.bc.calvalus.ogcapiprocesses.model.OGCProcessList;
+import com.bc.calvalus.ogcapiprocesses.model.*;
 import com.bc.calvalus.production.cli.CalvalusHadoopConnection;
 import com.bc.calvalus.production.cli.CalvalusHadoopParameters;
 import com.bc.calvalus.production.cli.CalvalusHadoopRequestConverter;
@@ -94,41 +91,30 @@ public class ProcessesService {
             @Context SecurityContext securityContext,
             @Context ServletContext context
     ) throws NotFoundException {
-        final int pos = pkgAndName.indexOf(PACKAGE_SEPARATOR);
-        final String pkg = pkgAndName.substring(0, pos);
-        final String name = pkgAndName.substring(pos + 1);
 
         try {
+            final Processor processor = Processor.fromFullName(pkgAndName);
             final String username = Utils.getUserName(request, context);
             final String[] userRoles = Utils.getUserRoles(request);
             final String requestUrl = request.getRequestURL().toString();
             final String serviceName = Paths.get(requestUrl).subpath(2, 3).toString();  // TODO check path
             final String catalinaHome = System.getProperty("catalina.home");
             final String serviceDir = catalinaHome + "/content/" + serviceName;
-            final String localPath = serviceDir + "/" + pkg + "/" + name + "-descriptor.json";
-            //final DescriptorUtils.IdMatcher idMatcher = new DescriptorUtils.IdMatcher(names);
-            final DescriptorUtils.RoleMatcher roleMatcher = new DescriptorUtils.RoleMatcher(username, userRoles);
+
+            // TODO Can be initialized once for the service, as the serviceDir is constant
+            final ProcessorRepository processorRepository = new ProcessorRepository(serviceDir);
 
             // read from cache
-            if (new File(localPath).exists()) {
-                ObjectMapper jsonParser = new ObjectMapper();
-                jsonParser.configure(JsonParser.Feature.ALLOW_COMMENTS, true);
-                jsonParser.configure(JsonParser.Feature.ALLOW_BACKSLASH_ESCAPING_ANY_CHARACTER, true);
-                String descriptorContent = readFileContent(localPath);
-                if (roleMatcher.matches(descriptorContent)) {
-                    CalvalusFullProcessorDescriptor calvalusFullDescriptor =
-                            jsonParser.readValue(descriptorContent, CalvalusFullProcessorDescriptor.class);
-                    OGCProcessDescription ogcProcessDescription =
-                            CalvalusToOGCProcessTranslator.toOgcProcessDescription(
-                                    calvalusFullDescriptor.processorDescriptor, pkgAndName);
-                    return Response.ok(ogcProcessDescription).build();
-                }
+            CalvalusProcessorDescriptor descriptor = processorRepository.readDescriptor(processor, new File(serviceDir), username, userRoles);
+            if (descriptor == null) {
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity("processor descriptor  " + processor.getPackageName() + "/" + processor.getName() + " not found in cache")
+                        .build();
             }
-            return Response
-                    .status(Response.Status.NOT_FOUND)
-                    .entity("processor descriptor  " + pkg + "/" + name + " not found in cache")
-                    .build();
 
+            OGCProcessDescription ogcProcessDescription =
+                    CalvalusToOGCProcessTranslator.toOgcProcessDescription(descriptor, pkgAndName);
+            return Response.ok(ogcProcessDescription).build();
         } catch (Exception e) {
             LOG.log(Level.SEVERE, e.getMessage(), e);
             throw new WebApplicationException(e,
@@ -145,11 +131,11 @@ public class ProcessesService {
     public Response submit(
             @PathParam("packageTildeName") String pkgAndName,
         @Context HttpServletRequest request,
-        //@Context SecurityContext securityContext,
         @Context ServletContext context,
-        String requestContent
+        OGCExecuteRequest requestContent
     ) {
         try {
+            final Processor processor = Processor.fromFullName(pkgAndName);
             final String username = Utils.getUserName(request, context);
             final String[] userRoles = Utils.getUserRoles(request);
             final String catalinaHome = System.getProperty("catalina.home");
@@ -158,26 +144,16 @@ public class ProcessesService {
             final String requestUrl = request.getRequestURL().toString();
             final String serviceName = Paths.get(requestUrl).subpath(2, 3).toString();  // TODO check path
             final String serviceDir = catalinaHome + "/content/" + serviceName;
-            final int pos = pkgAndName.indexOf(PACKAGE_SEPARATOR);
-            if (pos == -1) {
-                throw new IllegalArgumentException(
-                        "Processes must declare a package and processors separated by '" + PACKAGE_SEPARATOR
-                        + "', but no '" + PACKAGE_SEPARATOR + "' was found for '" + pkgAndName + "'"
-                );
-            }
-            final String pkg = pkgAndName.substring(0, pos);
-            final String processorName = pkgAndName.substring(pos + 1);
-            final String localPath = serviceDir + "/" + pkg + "/" + processorName + "-descriptor.json";
-            LOG.info("Service name: " +  serviceName);
+            final ProcessorRepository processorRepository = new ProcessorRepository(serviceDir);
 
             ObjectMapper jsonParser = new ObjectMapper();
             jsonParser.configure(JsonParser.Feature.ALLOW_COMMENTS, true);
             jsonParser.configure(JsonParser.Feature.ALLOW_BACKSLASH_ESCAPING_ANY_CHARACTER, true);
-            String descriptorContent = readFileContent(localPath);
-            if (! roleMatcher.matches(descriptorContent)) {
-                return Response
-                        .status(Response.Status.NOT_FOUND)
-                        .entity("processor descriptor  " + pkg + "/" + processorName + " not found")
+            // TODO Can be initialized once for the service, as the serviceDir is constant
+            CalvalusProcessorDescriptor descriptor = processorRepository.readDescriptor(processor, new File(serviceDir), username, userRoles);
+            if (descriptor == null) {
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity("processor descriptor  " + processor.getDescriptorPath(serviceDir) + " not found in cache")
                         .build();
             }
 
@@ -186,31 +162,22 @@ public class ProcessesService {
                     username,
                     roleMatcher,
                     catalinaHome + "/content/" + PRODUCTION_TYPE_DIR,
-                    catalinaHome + "/content/" + serviceName + "/" + pkg
+                    processor.getPackageDir(serviceDir).toString()
             );
 
-            LOG.info("processorDescriptorDir: " + catalinaHome + "/content/" + serviceName + "/" + pkg);
+            LOG.info("processorDescriptorDir: " + processor.getDescriptorPath(serviceDir));
 
             // read Calvalus configuration
             final File calvalusConfigPath = new File(catalinaHome + "/content/" + serviceName + "/calvalus.properties");
             final Properties calvalusConfig = CalvalusHadoopRequestConverter.collectConfigParameters(calvalusConfigPath);
 
-            Map<String, Object> parsedRequestTl = requestConverter.parseRequest(requestContent);
-
-            // extract parameters from "inputs" and "outputs" fields
-            Map<String, Object> requestInputs = (Map<String, Object>) parsedRequestTl.get("inputs");
-            Map<String, Object> productInputs = CalvalusToOGCProcessTranslator.productInputsToParameter((Map<String, Object>) requestInputs.get("inputProduct"));
-            requestInputs.remove("inputProduct");
-
-            Map<String, Object> parsedRequest = new HashMap<>(requestInputs);
-            parsedRequest.putAll(productInputs);
-            parsedRequest.putAll(((Map<String, Object>) parsedRequestTl.get("inputs")));
-            parsedRequest.put("productionType", "processing");
-            parsedRequest.put("processor", processorName);
-
+            // parameters shared by all processors
+            Map<String, Object> calvalusRequest = SharedParameterTranslator.sharedCalvalusInputs(requestContent.inputs);
+            calvalusRequest.putAll(SharedParameterTranslator.remainingCalvalusInputs(requestContent.inputs));
+            calvalusRequest.put("processor", processor.getName());
 
             final CalvalusHadoopParameters hadoopParameters = requestConverter.collectParameters(
-                    parsedRequest,
+                    calvalusRequest,
                     null,
                     calvalusConfig
             );
@@ -224,7 +191,11 @@ public class ProcessesService {
 
             // return job ID
             LOG.info("Production successfully ordered with ID " + runningJob.getID());
-            return Response.ok(String.valueOf(runningJob.getID()) + "\n").build();
+            OGCStatusInfo statusInfo = new OGCStatusInfo();
+            statusInfo.jobID = String.valueOf(runningJob.getID());
+            statusInfo.processID = processor.getFullName();
+            statusInfo.status = OGCJobStatus.ACCEPTED;
+            return Response.ok(statusInfo).build();
 
         } catch (Exception e) {
             LOG.log(Level.SEVERE, e.getMessage(), e);

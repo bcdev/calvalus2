@@ -141,18 +141,22 @@ public class JobsService {
                     null,
                     calvalusConfig
             );
+            LOG.info("Creating job client");
             hadoopConnection.createJobClient(hadoopParameters);
             JobStatus hadoopJobStatus = hadoopConnection.getJobStatus(JobID.forName(jobID));
-            OGCJobStatus OgcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(hadoopJobStatus);
+            LOG.info("Getting job status");
+            OGCJobStatus ogcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(hadoopJobStatus);
 
 
+            LOG.info("Generating Status info");
             OGCStatusInfo statusInfo = new OGCStatusInfo();
             // TODO check access rights
             statusInfo.jobID = jobID;
-            statusInfo.status = OgcJobStatus;
+            statusInfo.status = ogcJobStatus;
             statusInfo.type = "process";
             // statusInfo.processID
 
+            LOG.info("Done");
             return Response.ok(statusInfo).type(MediaType.APPLICATION_JSON).build();
         } catch (Exception e) {
             LOG.severe(e.getMessage());
