@@ -122,7 +122,6 @@ public class JobsService {
         try {
             final String requestUrl = request.getRequestURL().toString();
             final String username = Utils.getUserName(request, context);
-            // final String[] userRoles = Utils.getUserRoles(request);
             final String catalinaHome = System.getProperty("catalina.home");
             final CalvalusHadoopConnection hadoopConnection = new CalvalusHadoopConnection(username);
             final String serviceName = Paths.get(requestUrl).subpath(2, 3).toString();  // TODO check path

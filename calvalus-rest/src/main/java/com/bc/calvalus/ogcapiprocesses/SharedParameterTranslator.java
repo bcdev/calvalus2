@@ -60,7 +60,7 @@ public class SharedParameterTranslator {
         Map<String, Object> out = new HashMap<>();
         for (String key: inputs.keySet()) {
             if (! PROCESSED_PARAMETERS.contains(key)) {
-                out.put(key, inputs.get(key));
+                out.put(key, inputs.get(key).asText());
             }
         }
         return out;
@@ -118,8 +118,8 @@ public class SharedParameterTranslator {
         Envelope envelope = new Envelope(bbox.get(0).asDouble(), bbox.get(2).asDouble(), bbox.get(1).asDouble(), bbox.get(3).asDouble());
         String bboxWkt = GEOMETRY_FACTORY.toGeometry(envelope).toText();
         // TODO only single date range supported. Ignores time.
-        final String startTime = dateRange.get("start_time").toString().substring(0, DateUtils.DATE_FORMAT_STRING.length());
-        final String stopTime = dateRange.get("stop_time").toString().substring(0, DateUtils.DATE_FORMAT_STRING.length());
+        final String startTime = dateRange.get("start_time").asText().substring(0, DateUtils.DATE_FORMAT_STRING.length());
+        final String stopTime = dateRange.get("stop_time").asText().substring(0, DateUtils.DATE_FORMAT_STRING.length());
         final String dateRanges = "[" + startTime + ":" + stopTime + "]";
         parameters.put(JobConfigNames.REGION_GEOMETRY, bboxWkt);
         parameters.put(JobConfigNames.DATE_RANGES, dateRanges);

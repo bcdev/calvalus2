@@ -165,7 +165,7 @@ public class ProcessesService {
                     processor.getPackageDir(serviceDir).toString()
             );
 
-            LOG.info("processorDescriptorDir: " + processor.getDescriptorPath(serviceDir));
+            LOG.info("processorDescriptor path: " + processor.getDescriptorPath(serviceDir));
 
             // read Calvalus configuration
             final File calvalusConfigPath = new File(catalinaHome + "/content/" + serviceName + "/calvalus.properties");
@@ -173,8 +173,14 @@ public class ProcessesService {
 
             // parameters shared by all processors
             Map<String, Object> calvalusRequest = SharedParameterTranslator.sharedCalvalusInputs(requestContent.inputs);
+
+            // parameters specific to the processor
             calvalusRequest.putAll(SharedParameterTranslator.remainingCalvalusInputs(requestContent.inputs));
             calvalusRequest.put("processor", processor.getName());
+
+            for (Map.Entry<String, Object> entry :  calvalusRequest.entrySet()) {
+                LOG.info("calvalusRequest: " + entry.getKey() + " -> " + entry.getValue());
+            }
 
             final CalvalusHadoopParameters hadoopParameters = requestConverter.collectParameters(
                     calvalusRequest,
