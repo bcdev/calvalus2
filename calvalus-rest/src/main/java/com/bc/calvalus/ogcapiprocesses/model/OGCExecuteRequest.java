@@ -14,8 +14,8 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class OGCExecuteRequest {
-    public Map<String, List<JsonNode>> inputs;
-    public Map<String, List<OGCOutput>> outputs;
+    public Map<String, JsonNode> inputs;
+    public Map<String, OGCOutput> outputs;
     public OGCResponseType response;
     // optional: add support for Subscribers
 }
