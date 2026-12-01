@@ -72,7 +72,7 @@ public class SharedParameterTranslator {
     }
 
     private static OGCInputDescription outputDirInput(ObjectMapper yaml) {
-        JsonNode schema = readSchema("/schemas/output-dir.yml", "/", yaml);
+        JsonNode schema = readSchema("/schemas/output-dir.yml", null, yaml);
         return OGCInputDescription.withSchema(schema);
     }
     /**
@@ -87,7 +87,11 @@ public class SharedParameterTranslator {
         JsonNode schema;
         try (InputStream in = OpenApiRefResolver.class.getResourceAsStream(schemaPath)) {
             JsonNode root = yaml.readTree(in);
-            schema = OpenApiRefResolver.resolve(root.at(schemaRoot), root);
+            if (schemaRoot == null) {
+                schema = root;
+            } else {
+                schema = OpenApiRefResolver.resolve(root.at(schemaRoot), root);
+            }
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
