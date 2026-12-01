@@ -23,8 +23,10 @@ public class CalvalusToOGCProcessTranslator {
 
     public static OGCProcessDescription toOgcProcessDescription(CalvalusProcessorDescriptor calvalusDescriptor, String processId) {
         OGCProcessDescription ogcProcessDescription = new OGCProcessDescription();
-        ogcProcessDescription.inputs = DescriptorParameterTranslator.translateDescriptorInputsToOgc(calvalusDescriptor);
-        ogcProcessDescription.inputs.putAll(SharedParameterTranslator.sharedOgcInputs());
+        ogcProcessDescription.inputs = SharedParameterTranslator.sharedOgcInputs();
+        for (Map.Entry<String, OGCInputDescription> entry : DescriptorParameterTranslator.translateDescriptorInputsToOgc(calvalusDescriptor).entrySet()) {
+            ogcProcessDescription.inputs.putIfAbsent(entry.getKey(), entry.getValue());
+        }
 
         // Output description
         // TODO still a dummy implementation

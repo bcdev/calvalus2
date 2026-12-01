@@ -28,14 +28,14 @@ public class SharedParameterTranslator {
 
     public static Map<String, OGCInputDescription> sharedOgcInputs() {
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
-        Map<String, OGCInputDescription> inputs = new HashMap<>();
+        Map<String, OGCInputDescription> inputs = new LinkedHashMap<>();
         inputs.put(INPUT_PRODUCT, productInput(yaml));
         inputs.put(JobConfigNames.OUTPUT_DIR, outputDirInput(yaml));
         return inputs;
     }
 
     public static Map<String, Object> sharedCalvalusInputs(Map<String, JsonNode> inputs) {
-        HashMap<String, Object> parameters = new HashMap<>();
+        HashMap<String, Object> parameters = new LinkedHashMap<>();
         if (inputs == null || inputs.isEmpty()) return parameters;
 
         // input product
