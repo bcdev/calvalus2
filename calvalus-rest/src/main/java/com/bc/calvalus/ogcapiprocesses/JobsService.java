@@ -22,6 +22,7 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.SecurityContext;
 import java.io.File;
+import java.lang.reflect.UndeclaredThrowableException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -128,7 +129,7 @@ public class JobsService {
             final ApplicationReport appReport;
             try {
                 appReport = hadoopConnection.getApplicationReport(jobID);
-            } catch (ApplicationNotFoundException e) {
+            } catch (ApplicationNotFoundException | UndeclaredThrowableException  e) {
                 return noSuchJob(jobID);
             }
             if (!username.equals(appReport.getUser())) {
@@ -141,6 +142,7 @@ public class JobsService {
             return Response.ok(statusInfo).type(MediaType.APPLICATION_JSON).build();
         } catch (Exception e) {
             LOG.severe(e.getMessage());
+            LOG.log(Level.SEVERE, "failed", e);
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                     .type(MediaType.TEXT_PLAIN)
                     .entity(e.getMessage())
@@ -153,6 +155,6 @@ public class JobsService {
     }
 
     private Response noSuchJob(String jobId) {
-        return Response.status(Response.Status.NOT_FOUND).type(MediaType.APPLICATION_JSON).entity("{message: \"Job '" + jobId + "' does not exist\"}").build();
+        return Response.status(Response.Status.NOT_FOUND).type(MediaType.APPLICATION_JSON).entity("{\"message\": \"Job '" + jobId + "' does not exist\"}").build();
     }
 }
