@@ -12,6 +12,8 @@ import com.bc.calvalus.production.util.DescriptorUtils;
 import com.bc.calvalus.upload.Utils;
 import org.apache.hadoop.mapred.JobStatus;
 import org.apache.hadoop.mapred.JobID;
+import org.apache.hadoop.mapreduce.TypeConverter;
+import org.apache.hadoop.yarn.api.records.ApplicationReport;
 
 import javax.print.attribute.standard.Media;
 import javax.servlet.ServletContext;
@@ -26,6 +28,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.SecurityContext;
 import java.io.File;
 import java.nio.file.Paths;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -71,22 +74,31 @@ public class JobsService {
                     calvalusConfig
             );
             hadoopConnection.createYarnClient(hadoopParameters);
-            JobStatus[] hadoopJobStatuses = hadoopConnection.getAllJobsOfUser(username, hadoopParameters);
+            List<ApplicationReport> hadoopAppReports = hadoopConnection.getApplicationsOfUser(username);
             ArrayList<OGCStatusInfo> jobs = new ArrayList<>();
             ArrayList<OGCLink> links = new ArrayList<>();
             OGCJobList jobList = new OGCJobList();
             jobList.jobs = jobs;
             jobList.links = links;
 
-            for (JobStatus jobStatus : hadoopJobStatuses) {
-                String jobID = jobStatus.getJobID().toString();
-                OGCJobStatus ogcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(jobStatus);
+            for (ApplicationReport applicationReport : hadoopAppReports) {
+                String jobID = TypeConverter.fromYarn(applicationReport.getApplicationId()).toString();
+                // TODO consider if the mapping is different, now that we have both states
+                JobStatus.State state = TypeConverter.fromYarn(applicationReport.getYarnApplicationState(), applicationReport.getFinalApplicationStatus());
+                OGCJobStatus ogcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(state);
                 if (ogcJobStatus == null) {
-                    throw new IllegalArgumentException("OGC Job status for jobID '" + jobID + "' is null, hadoop Job status: " + jobStatus + " with run state: " + jobStatus.getRunState());
+                    throw new IllegalArgumentException("OGC Job status for jobID '" + jobID + "' is null, hadoop Job status: " + state + " with run state: " + state);
                 }
+                // TODO wrap in method to be reused by "show"
                 OGCStatusInfo statusInfo = new OGCStatusInfo();
                 statusInfo.status = ogcJobStatus;
                 statusInfo.jobID = jobID;
+                statusInfo.created = Instant.ofEpochMilli(applicationReport.getSubmitTime()).toString();
+                statusInfo.started = Instant.ofEpochMilli(applicationReport.getLaunchTime()).toString();
+                long finishedTime =  applicationReport.getFinishTime();
+                statusInfo.finished = finishedTime == 0 ? null : Instant.ofEpochMilli(finishedTime).toString();
+                statusInfo.updated = Instant.now().toString();
+                statusInfo.progress = (int) (applicationReport.getProgress() * 100);
                 jobs.add(statusInfo);
 
                 OGCLink link  = new OGCLink();
@@ -144,8 +156,7 @@ public class JobsService {
             hadoopConnection.createJobClient(hadoopParameters);
             JobStatus hadoopJobStatus = hadoopConnection.getJobStatus(JobID.forName(jobID));
             LOG.info("Getting job status");
-            OGCJobStatus ogcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(hadoopJobStatus);
-
+            OGCJobStatus ogcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(hadoopJobStatus.getState());
 
             LOG.info("Generating Status info");
             OGCStatusInfo statusInfo = new OGCStatusInfo();

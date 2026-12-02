@@ -56,9 +56,8 @@ public class CalvalusToOGCProcessTranslator {
      * @return a valid OGC schema type or null if none was found
      */
 
-    public static OGCJobStatus getOgcJobStatus(JobStatus hadoopJobStatus) {
-        JobStatus.State hadoopJobStatusEnum = hadoopJobStatus.getState();
-        switch (hadoopJobStatusEnum) {
+    public static OGCJobStatus getOgcJobStatus(JobStatus.State state) {
+        switch (state) {
             case RUNNING:
                 return OGCJobStatus.RUNNING;
             case SUCCEEDED:
