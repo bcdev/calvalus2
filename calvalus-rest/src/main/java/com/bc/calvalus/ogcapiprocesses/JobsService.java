@@ -51,7 +51,7 @@ public class JobsService {
         @Context ServletContext context
     ) {
         try {
-            final String requestUrl = request.getRequestURL().toString();
+            final String requestUrl = request.getRequestURL().toString().replaceAll("/$", "");
             final String username = Utils.getUserName(request, context);
             LOG.info("user: " + username);
             final String catalinaHome = System.getProperty("catalina.home");
