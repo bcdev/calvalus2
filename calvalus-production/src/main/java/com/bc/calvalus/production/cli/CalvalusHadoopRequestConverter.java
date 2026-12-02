@@ -84,7 +84,7 @@ public class CalvalusHadoopRequestConverter {
 
 
     /**
-     * Parses Json string and returns cascaedd map with String leaves
+     * Parses Json string and returns cascaded map with String leaves
      * @param requestString  Json string
      * @return  map with values that are either string or map
      * @throws IllegalArgumentException raised if request is not valid Json, message contains position
@@ -446,7 +446,9 @@ public class CalvalusHadoopRequestConverter {
         for (Map.Entry<String, Object> entry : structuredParameters.entrySet()) {
             XmlMapper xmlMapper = new XmlMapper();
             final String xml = xmlMapper.writeValueAsString(entry.getValue());
-            final String xmlValue = xml.substring("<LinkedHashMap>".length(), xml.length() - "</LinkedHashMap>".length());
+            final int pos0 = xml.indexOf('>') + 1;
+            final int pos9 = xml.lastIndexOf('<');
+            final String xmlValue = xml.substring(pos0, pos9);
             translateAndInsert(entry.getKey(), xmlValue, parameterTranslationRules, hadoopParameters);
         }
     }

@@ -9,14 +9,17 @@ import com.bc.calvalus.production.cli.CalvalusHadoopStatusConverter;
 import com.bc.calvalus.production.util.DescriptorUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.sun.jersey.api.NotFoundException;
+import com.sun.jersey.multipart.FormDataParam;
 import org.apache.hadoop.mapred.JobConf;
 import org.apache.hadoop.mapred.JobID;
 import org.apache.hadoop.mapred.JobStatus;
 import org.apache.hadoop.mapred.RunningJob;
+import org.apache.hadoop.io.IOUtils;
 
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
+import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -30,14 +33,21 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.SecurityContext;
 import javax.ws.rs.core.UriInfo;
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TimeZone;
@@ -92,7 +102,7 @@ public class ProcessingRequestService {
      * @throws NotFoundException
      */
     @POST
-    //@Consumes({MediaType.APPLICATION_JSON})
+    @Consumes({MediaType.APPLICATION_OCTET_STREAM})
     public Response submit(String requestString, @Context HttpServletRequest request, @Context UriInfo uriInfo, @Context ServletContext context) throws NotFoundException {
         try {
             // determine context
@@ -119,6 +129,107 @@ public class ProcessingRequestService {
 
             // parse JSON request
             final Map<String, Object> submittedRequest = requestConverter.parseRequest(requestString);
+
+            // merge parameters of request, configuration, production type, processor descriptor
+            final CalvalusHadoopParameters hadoopParameters = requestConverter.collectParameters(
+                    submittedRequest,
+                    null,
+                    calvalusConfig
+            );
+
+            // convert into JobConf, install processor packages, prepare output directory, and submit job
+            final JobConf jobConf = requestConverter.createJob(hadoopParameters, hook);
+            if (Boolean.parseBoolean(jobConf.get("overwrite", "false"))) {
+                hadoopConnection.deleteOutputDir(jobConf);
+            }
+            final RunningJob runningJob = hadoopConnection.submitJob(jobConf);
+
+            // return job ID
+            LOG.info("Production successfully ordered with ID " + runningJob.getID());
+            return Response.ok(String.valueOf(runningJob.getID()) + "\n").build();
+
+        // pass through user exceptions
+        } catch (IllegalArgumentException e) {
+            LOG.log(Level.WARNING, e.getMessage());
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("error in request: " + e.getMessage())
+                    .type(MediaType.TEXT_PLAIN)
+                    .build();
+        // report configuration errors or temporary backend failure
+        } catch (IOException e) {
+            LOG.log(Level.SEVERE, e.getMessage());
+            return Response.status(Response.Status.SERVICE_UNAVAILABLE)
+                    .entity("error in configuration or request: " + e.getMessage())
+                    .type(MediaType.TEXT_PLAIN)
+                    .build();
+        // report unexpected exceptions and configuration errors as internal server errors
+        } catch (Exception e) {
+            LOG.log(Level.SEVERE, e.getMessage(), e);
+            throw new WebApplicationException(e,
+                    Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                            .entity(e.getMessage())
+                            .type(MediaType.TEXT_PLAIN)
+                            .build());
+        }
+    }
+
+    @POST
+    @Consumes({MediaType.MULTIPART_FORM_DATA})
+    public Response submitWithTable(
+            @FormDataParam("request") InputStream requestStream,
+            @FormDataParam("table") InputStream tableStream,
+            @Context HttpServletRequest request,
+            @Context UriInfo uriInfo,
+            @Context ServletContext context
+    ) throws NotFoundException {
+        try {
+            // determine context
+            final String username = Utils.getUserName(request, context);
+            final String[] userRoles = Utils.getUserRoles(request);
+            final String requestUrl = request.getRequestURL().toString();
+            final String serviceName = Paths.get(requestUrl).subpath(2, 3).toString();  // TODO check path
+            final String catalinaHome = System.getProperty("catalina.home");
+            HadoopJobHook hook = null;
+            final DescriptorUtils.RoleMatcher roleMatcher = new DescriptorUtils.RoleMatcher(username, userRoles);
+
+            final CalvalusHadoopConnection hadoopConnection = new CalvalusHadoopConnection(username);
+            final CalvalusHadoopRequestConverter requestConverter = new CalvalusHadoopRequestConverter(
+                    hadoopConnection,
+                    username,
+                    roleMatcher,
+                    catalinaHome + "/content/" + PRODUCTION_TYPE_DIR,
+                    catalinaHome + "/content/" + serviceName
+            );
+
+            // read Calvalus configuration
+            final File calvalusConfigPath = new File(catalinaHome + "/content/" + serviceName + "/calvalus.properties");
+            final Properties calvalusConfig = CalvalusHadoopRequestConverter.collectConfigParameters(calvalusConfigPath);
+
+            // parse JSON request
+            String requestString;
+            try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                IOUtils.copyBytes(requestStream, baos, 8096);
+                requestString = baos.toString();
+            }
+            // parse table and convert to parameter
+            final Map<String, Object> submittedRequest = requestConverter.parseRequest(requestString);
+            try (BufferedReader tableReader = new BufferedReader(new InputStreamReader(tableStream))) {
+                final String headline = tableReader.readLine();
+                final String[] header = headline.split("\t");
+                List<Map<String, Object>> accu = new ArrayList<>();
+                String line;
+                while ((line = tableReader.readLine()) != null) {
+                    String[] elements = line.split("\t");
+                    final Map<String, Object> entry = new HashMap<>();
+                    for (int i=0; i<header.length; ++i) {
+                        entry.put(header[i], elements[i]);
+                    }
+                    accu.add(entry);
+                }
+                final Map<String, Object> listContainer = new HashMap<>();
+                listContainer.put("entry", accu);
+                submittedRequest.put("inputTableJson", listContainer);
+            }
 
             // merge parameters of request, configuration, production type, processor descriptor
             final CalvalusHadoopParameters hadoopParameters = requestConverter.collectParameters(
