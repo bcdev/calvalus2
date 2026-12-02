@@ -94,17 +94,21 @@ public class CalvalusToOGCProcessTranslator {
         if (ogcJobStatus == null) {
             throw new IllegalArgumentException("OGC Job status for jobID '" + jobID + "' is null, hadoop Job status: " + state + " with run state: " + state);
         }
+
         OGCStatusInfo statusInfo = new OGCStatusInfo();
         statusInfo.status = ogcJobStatus;
         statusInfo.jobID = jobID;
-        statusInfo.created = Instant.ofEpochMilli(applicationReport.getSubmitTime()).toString();
-        statusInfo.started = Instant.ofEpochMilli(applicationReport.getLaunchTime()).toString();
-        long finishedTime =  applicationReport.getFinishTime();
-        statusInfo.finished = finishedTime == 0 ? null : Instant.ofEpochMilli(finishedTime).toString();
+        statusInfo.created = formatEpochMilli(applicationReport.getSubmitTime());
+        statusInfo.started = formatEpochMilli(applicationReport.getLaunchTime());
+        statusInfo.finished = formatEpochMilli(applicationReport.getFinishTime());
         statusInfo.updated = Instant.now().toString();
         statusInfo.progress = (int) (applicationReport.getProgress() * 100);
 
         return statusInfo;
 
+    }
+
+    public static String formatEpochMilli(long epochMilli) {
+        return epochMilli == 0 ? null : Instant.ofEpochMilli(epochMilli).toString();
     }
 }
