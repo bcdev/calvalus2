@@ -23,8 +23,10 @@ import org.apache.hadoop.mapred.RunningJob;
 import org.apache.hadoop.mapred.TaskCompletionEvent;
 import org.apache.hadoop.mapreduce.TypeConverter;
 import org.apache.hadoop.security.UserGroupInformation;
+import org.apache.hadoop.yarn.api.records.ApplicationId;
 import org.apache.hadoop.yarn.api.records.ApplicationReport;
 import org.apache.hadoop.yarn.client.api.YarnClient;
+import org.apache.hadoop.yarn.exceptions.ApplicationNotFoundException;
 import org.esa.snap.core.gpf.annotations.ParameterBlockConverter;
 
 import java.io.ByteArrayOutputStream;
@@ -87,6 +89,16 @@ public class CalvalusHadoopConnection {
         return remoteUser.doAs(
                 (PrivilegedExceptionAction<List<ApplicationReport>>) () -> yarnClient.getApplications(null, Collections.singleton(username), Collections.singleton("MAPREDUCE"), null)
         );
+    }
+
+    public ApplicationReport getApplicationReport(String jobId) throws IOException, InterruptedException, ApplicationNotFoundException {
+        final ApplicationId appId;
+        try {
+            appId = TypeConverter.toYarn(JobID.forName(jobId)).getAppId();
+        } catch (IllegalArgumentException e) {
+            throw new ApplicationNotFoundException("Invalid job ID: " + jobId);
+        }
+        return remoteUser.doAs((PrivilegedExceptionAction<ApplicationReport>) () -> yarnClient.getApplicationReport(appId));
     }
 
     public JobStatus[] getAllJobsOfUser(String username, Configuration hadoopParameters) throws IOException, InterruptedException {
