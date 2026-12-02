@@ -1,17 +1,13 @@
 package com.bc.calvalus.ogcapiprocesses;
 
 import com.bc.calvalus.commons.CalvalusLogger;
-import com.bc.calvalus.commons.DateUtils;
 import com.bc.calvalus.ogcapiprocesses.model.*;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.*;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import org.apache.commons.lang.NotImplementedException;
 import org.apache.hadoop.mapred.JobStatus;
+import org.apache.hadoop.mapreduce.TypeConverter;
+import org.apache.hadoop.yarn.api.records.ApplicationReport;
 
-import java.io.IOException;
-import java.io.InputStream;
+import java.time.Instant;
 import java.util.*;
 import java.util.logging.Logger;
 
@@ -87,5 +83,28 @@ public class CalvalusToOGCProcessTranslator {
         summary.links.add(link);
 
         return summary;
+    }
+
+    public static OGCStatusInfo applicationReportToJobStatus(ApplicationReport applicationReport) {
+        String jobID = TypeConverter.fromYarn(applicationReport.getApplicationId()).toString();
+
+        // TODO consider if the mapping is different, now that we have both states
+        JobStatus.State state = TypeConverter.fromYarn(applicationReport.getYarnApplicationState(), applicationReport.getFinalApplicationStatus());
+        OGCJobStatus ogcJobStatus = CalvalusToOGCProcessTranslator.getOgcJobStatus(state);
+        if (ogcJobStatus == null) {
+            throw new IllegalArgumentException("OGC Job status for jobID '" + jobID + "' is null, hadoop Job status: " + state + " with run state: " + state);
+        }
+        OGCStatusInfo statusInfo = new OGCStatusInfo();
+        statusInfo.status = ogcJobStatus;
+        statusInfo.jobID = jobID;
+        statusInfo.created = Instant.ofEpochMilli(applicationReport.getSubmitTime()).toString();
+        statusInfo.started = Instant.ofEpochMilli(applicationReport.getLaunchTime()).toString();
+        long finishedTime =  applicationReport.getFinishTime();
+        statusInfo.finished = finishedTime == 0 ? null : Instant.ofEpochMilli(finishedTime).toString();
+        statusInfo.updated = Instant.now().toString();
+        statusInfo.progress = (int) (applicationReport.getProgress() * 100);
+
+        return statusInfo;
+
     }
 }
