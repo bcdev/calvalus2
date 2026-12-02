@@ -83,10 +83,14 @@ public class CalvalusHadoopConnection {
         return jobClient.getAllJobs();
     }
 
-    public JobStatus[] getAllJobsOfUser(String username, Configuration hadoopParameters) throws IOException, InterruptedException {
-        List<ApplicationReport> applications = remoteUser.doAs(
+    public List<ApplicationReport> getApplicationsOfUser(String username) throws IOException, InterruptedException {
+        return remoteUser.doAs(
                 (PrivilegedExceptionAction<List<ApplicationReport>>) () -> yarnClient.getApplications(null, Collections.singleton(username), Collections.singleton("MAPREDUCE"), null)
         );
+    }
+
+    public JobStatus[] getAllJobsOfUser(String username, Configuration hadoopParameters) throws IOException, InterruptedException {
+        List<ApplicationReport> applications = getApplicationsOfUser(username);
         org.apache.hadoop.mapreduce.JobStatus[] statuses = TypeConverter.fromYarnApps(applications, hadoopParameters);
         JobStatus[] result = new JobStatus[statuses.length];
         for (int i = 0; i < statuses.length; i++) {
