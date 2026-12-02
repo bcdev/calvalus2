@@ -85,12 +85,31 @@ public class CalvalusHadoopConnection {
         return jobClient.getAllJobs();
     }
 
+    /**
+     * Get all Yarn {@link org.apache.hadoop.yarn.api.records.ApplicationReport}s of the matching user.
+     * Requires an active YarnClient ({@link #createYarnClient(Configuration)} must run before this method).
+     *
+     * @param username The name of the user whose applications should be returned
+     * @return A list of ApplicationReports for user {@code username}
+     * @throws IOException Thrown if the remote fetching of the application reports fails
+     * @throws InterruptedException Thrown if the remote fetching of the application reports fails
+     */
     public List<ApplicationReport> getApplicationsOfUser(String username) throws IOException, InterruptedException {
         return remoteUser.doAs(
                 (PrivilegedExceptionAction<List<ApplicationReport>>) () -> yarnClient.getApplications(null, Collections.singleton(username), Collections.singleton("MAPREDUCE"), null)
         );
     }
 
+    /**
+     * Get Yarn {@link org.apache.hadoop.yarn.api.records.ApplicationReport} from (mapreduce) job ID.
+     * <br>
+     * Requires an active YarnClient ({@link #createYarnClient(Configuration)} must run before this method).
+      * @param jobId MapReduce job id (job_..._....)
+     * @return Application report for the application with the application ID matching the supplied job id.
+     * @throws IOException Thrown if the remote fetching of the application report fails
+     * @throws InterruptedException Thrown if the remote fetching of the application report fails
+     * @throws ApplicationNotFoundException Thrown if the jobID cannot be interpreted
+     */
     public ApplicationReport getApplicationReport(String jobId) throws IOException, InterruptedException, ApplicationNotFoundException {
         final ApplicationId appId;
         try {
