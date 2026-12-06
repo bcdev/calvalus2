@@ -288,6 +288,7 @@ public class CalvalusHadoopRequestConverter {
             }
 
             if (processorDescriptor != null) {
+                structuredParameters = new HashMap<>();
                 // merge production type parameters if production type revealed in remote descriptor
                 if (productionType == null && processorDescriptor.containsKey("productionType")) {
                     productionType = (String) processorDescriptor.get("productionType");
@@ -386,7 +387,7 @@ public class CalvalusHadoopRequestConverter {
             String key = entry.toString();
             if (key.startsWith("_")) { continue; }
             final Object value = requestParameters.get(key);
-            if ((value) instanceof Map) {
+            if (value instanceof Map) {
                 final Object defaultValue = structuredParameters.get(key);
                 if (defaultValue == null) {
                     structuredParameters.put(key, value);
