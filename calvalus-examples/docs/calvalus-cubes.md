@@ -998,10 +998,211 @@ If cubes are re-generated then MSI cubes should be in UTM projection instead of 
 
 ### Test requests for ARD generation and cube generation
 
+The Level 2 products for the historical data are already processed. To bring them into the form the cube requires they shall be reprojected and restricted to the desired variables. The request uses a processor ws-olci-ard-gdansk and a polygon as spatial input filter.
 
+```json
+{
+    "productionName" : "Water ARD Gdansk 2026-07",
+    "processor"      : "cubegen-2.0/ws-olci-ard-gdansk",
+    "inputPath"      : "/calvalus/projects/cyanoalert/olci-l2-nrt/Sweden/2026/07/L2_of_.*.nc",
+    "regionGeometry" : "POLYGON((17.333333 53.333333,17.333333 56.0,22.666666 56.0,22.666666 53.333333,17.333333 53.333333))",
+    "outputDir"      : "/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07"
+}
+```
+                      
+The respective descriptor refers to a SNAP graph ws-olci-ard-gdansk(-graph.xml) in processor package water-services-2.0:
 
+```json
+{
+    "processorName"    : "ws-olci-ard-gdansk",
+    "processorType"    : "snap-graph",
+    "productionType"   : "processing",
 
+    "inputSubsetting"  : "false",
+    "outputSubsetting" : "false",
+    "outputFormat"     : "NetCDF4",
+    
+    "queue"            : "cyano",
+    "timeout"          : "600",
+    "attempts"         : "3",
+    "failurePercent"   : "0",
+    "processingMemory" : "4096",
+    "snap.tileCache"   : "2048",
 
+    "processorBundles" : "water-services-2.0",
+    "calvalus"         : "calvalus-2.29",
+    "snap"             : "snap-9.7cv",
+
+    "processorDescriptor": {
+        "title": "Water services ARD generation for Baltic Sea Gdansk from L2",
+        "version": "1.0",
+        "description": "Selects output variables, applies flags, and reprojects L2 for Baltic Sea near Gdansk",
+        "authorisation": [ "group:bc" ],
+        "inputProductTypes": [ "OLCI_L2" ],
+        "outputProductType": "OLCI_ARD",
+        "outputFormats": [ "NetCDF4" ],
+        "outputBandDescriptor": {
+            "rhow_4": { "title": "Atmospherically corrected angular dependent water leaving reflectances at 490.0 nm",
+                        "type": "float" },
+            "rhow_6": { "title": "Atmospherically corrected angular dependent water leaving reflectances at 560.0 nm",
+                        "type": "float" },
+            "rhow_8": { "title": "Atmospherically corrected angular dependent water leaving reflectances at 665.0 nm",
+                        "type": "float" },
+            "Chlorophyll": { "title": "Chlorophyll concentration",
+                          "type": "float" }
+        }
+    }
+}
+```
+
+The SNAP graph computes chlorophyll, merges with the input again, reprojects to the target grid for the Gdansk area, and restricts to the desired bands.   
+
+```xml
+<graph id="olci_ard">
+    <version>1.0</version>
+
+    <header>
+        <source name="l2">${inputPath}</source>
+        <target refid="bandsubset" />
+    </header>
+
+    <node id="chlorophyll">
+        <operator>BandMaths</operator>
+        <sources>
+            <sourceProducts>l2</sourceProducts>
+        </sources>
+        <parameters>
+            <targetBands>
+                <targetBand>
+                    <name>Chlorophyll</name>
+                    <type>float32</type>
+                    <expression>(not nan(chl_merged_pitarch10_50) and not (c2rcc_flags.Cloud_risk and quality_flags.bright)) ? chl_merged_pitarch10_50 : NaN</expression>
+                    <description>Chlorophyll-a concentration</description>
+                    <unit>g m^-3</unit>
+                    <noDataValue>NaN</noDataValue>
+                </targetBand>
+            </targetBands>
+        </parameters>
+    </node>
+    <node id="merge">
+      <operator>Merge</operator>
+      <sources>
+        <masterProduct>l2</masterProduct>
+        <sourceProducts>chlorophyll</sourceProducts>
+      </sources>
+      <parameters>
+        <includes>
+          <include>
+            <productId>masterProduct</productId>
+            <namePattern>rtoa_(4|6|8)</namePattern>
+          </include>
+        </includes>
+      </parameters>
+    </node>
+    <node id="reprojection">
+        <operator>Reproject</operator>
+        <sources>
+            <source>merge</source>
+        </sources>
+        <parameters>
+            <crs>EPSG:4326</crs>
+            <referencePixelX>-0.5</referencePixelX>
+            <referencePixelY>-0.5</referencePixelY>
+            <easting>17.333333</easting>
+            <northing>56</northing>
+            <pixelSizeX>0.0052083333</pixelSizeX>
+            <pixelSizeY>0.0027777778</pixelSizeY>
+            <width>1024</width>
+            <height>1024</height>
+        </parameters>
+    </node>
+    <node id="bandsubset">
+      <operator>Subset</operator>
+      <sources>
+        <source>reprojection</source>
+      </sources>
+      <parameters>
+        <sourceBands>Chlorophyll,rtoa_4,rtoa_6,rtoa_8</sourceBands>
+        <copyMetadata>true</copyMetadata>
+      </parameters>
+    </node>
+</graph>
+```
+
+This can be applied to the complete series of Level 2. 
+The Graph and processor could be generalised regarding the area and reprojection parameters to cover other areas as well.
+                     
+The cube generation request uses the processor described in the reference section. The generation of a plain cube is shown here. It can be a leveled cube instead, and a t-opt cube can be generated in addition.
+
+```json
+{
+    "productionName" : "Water cube Gdansk 2026-07",
+    "processor"      : "cubegen-2.0/xcube-zarr",
+    "processorParameters" : {
+        "parameters": {
+            "timeAxisLength": 66,
+            "chunkSizeX": 512,
+            "chunkSizeY": 512
+        }
+    },
+    "inputTable"       : "file:///home/cvop/cyanoalert-inst/special-requests/test-ws-olci-cube-gdansk.table",
+    "inputFormat"      : "NetCDF4-BEAM",
+    "outputDir"        : "s3a://bc-demo-cubes/Sweden/",
+    "outputReplacement": "test-ws-s3-l2-gdansk-Sweden-v2",
+    "snap"             : "snap-9.6cv"
+}
+```
+
+The table *test-ws-olci-cube-gdansk.table* can be generated with
+
+```shell
+ls /calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/*nc \
+| sort -t _ -k 12 \
+| cubetable.py \
+> special-requests/test-ws-olci-cube-gdansk.table
+```
+
+The sort command sorts the files by acquisition date (form position after the 12th _). cubetable.json adds count and false or true like in
+
+```shell
+ls /calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/*nc \
+| sort -t _ -k 12 \
+| cubetable.py \
+| head
+
+input   timeIndex       writeChunksOnly
+/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3B_OL_1_EFR____20260701T090534_20260701T090834_20260701T110301_0179_121_378_1980_MAR_O_NR_004.SEN3.nc        0       false
+/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3A_OL_1_EFR____20260701T094415_20260701T094715_20260701T114143_0179_141_136_1980_MAR_O_NR_004.SEN3.nc        1       true
+/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3B_OL_1_EFR____20260702T083923_20260702T084223_20260702T103608_0179_122_007_1980_MAR_O_NR_004.SEN3.nc        2       true
+/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3A_OL_1_EFR____20260702T091804_20260702T092104_20260702T111537_0180_141_150_1980_MAR_O_NR_004.SEN3.nc        3       true
+/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3A_OL_1_EFR____20260703T085153_20260703T085453_20260703T104816_0179_141_164_1980_MAR_O_NR_004.SEN3.nc        4       true
+/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3B_OL_1_EFR____20260703T095411_20260703T095711_20260703T115154_0179_122_022_1980_MAR_O_NR_004.SEN3.nc        5       true
+/calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3A_OL_1_EFR____20260704T082542_20260704T082842_20260704T102210_0180_141_178_1980_MAR_O_NR_004.SEN3.nc        6       true
+```
+          
+The generated cube looks like the following:
+
+```txt
+>>> ds = xr.open_dataset("s3://bc-demo-cubes/Sweden/test-ws-s3-l2-gdansk-Sweden-v2.zarr", engine="zarr", chunks=2048)
+>>> ds
+<xarray.Dataset> Size: 1GB
+Dimensions:      (time: 66, lat: 1024, lon: 1024, bnds: 2)
+Coordinates:
+  * time         (time) datetime64[ns] 528B 2026-07-01T09:06:56.916032768 ......
+  * lat          (lat) float64 8kB 56.0 55.99 55.99 55.99 ... 53.16 53.16 53.16
+  * lon          (lon) float64 8kB 17.34 17.34 17.35 17.35 ... 22.66 22.66 22.67
+    lat_bnds     (lat, bnds) float64 16kB dask.array<chunksize=(1024, 2), meta=np.ndarray>
+    lon_bnds     (lon, bnds) float64 16kB dask.array<chunksize=(1024, 2), meta=np.ndarray>
+Dimensions without coordinates: bnds
+Data variables:
+    Chlorophyll  (time, lat, lon) float32 277MB dask.array<chunksize=(66, 1024, 1024), meta=np.ndarray>
+    rtoa_4       (time, lat, lon) float32 277MB dask.array<chunksize=(66, 1024, 1024), meta=np.ndarray>
+    rtoa_6       (time, lat, lon) float32 277MB dask.array<chunksize=(66, 1024, 1024), meta=np.ndarray>
+    rtoa_8       (time, lat, lon) float32 277MB dask.array<chunksize=(66, 1024, 1024), meta=np.ndarray>
+Attributes:
+    Conventions:  CF-1.4
+    TileSize:     512:512
+```
 
 ### How to generate a new cube
 
