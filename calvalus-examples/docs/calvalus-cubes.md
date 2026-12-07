@@ -2,11 +2,18 @@
 Copyright 2026 Brockmann Consult GmbH
 -->
 
-# Calvalus data cube generation
-
-This document describes how to generate and update xcube data cubes on Calvalus.
+---
+title: "Generating data cubes with Calvalus"
+author: "Martin Böttcher, Brockmann Consult GmbH"
+date: "2026-12-06"
+toc: true
+number-sections: true
+section-levels: 2
+---
 
 ## Introduction
+
+This document describes how to generate and update xcube data cubes on Calvalus.
 
 ### Purpose and scope
 
@@ -75,7 +82,7 @@ careful partial backup of the updated data is required. An interrupt may have pa
 but not completely. The cube is in an inconsistent state. This state can be detected during the next update attempt and
 is automatically recovered from, if necessary repeatedly.
 
-### Supplementary notes
+### Alternative approaches
 
 The consolidation of the time variable is an important step for xcube performance as time is read repeatedly, and a
 chunk size of 1 for the time variable itself results in long loading times.
@@ -112,18 +119,21 @@ After this introduction
     - credentials handling
     - daily cube extension
     - daily time-chunked cube extension
-- the instruction part explains how to migrate gen1-based cube extension workflows to the approach described here
+- the application part explains how to migrate gen1-based cube extension workflows to the approach described here
 
 ## Reference part
 
+This section explains requests, processor desriptors, and processor packages for cube generation and extension. 
 Instead of abstract descriptions of request structures examples are used in most cases. They are more concrete, and the
 generalisation should be straight-forward in most cases.
 
-### Cube generation request
+### Cube generation
 
 This use case assumes that there is a time series dataset with one product item per time step in the target grid with
 the variables that shall be converted into a cube. The time stamp is part of the metadata of each file such that SNAP is
 able to detect that time. It is stored at some location in a (distributed) file system accessible by Calvalus.
+              
+#### Cube generation request
 
 A preparatory step is to make an ordered list of the paths to the files of this dataset and assign a continuous frame
 number to each of the paths. There is a tool to help creating this list as a separate file. This can be used instead of
@@ -183,6 +193,8 @@ The request specifies
 
 The result will be available in s3://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2.levels/ with sub-directories
 0.zarr, ..., 5.zarr .
+  
+#### Request for a plain cube
 
 There is another processor to generate a cube without levels. Either the request above or the following one shall be
 used. The request is the same except for the processor:
@@ -228,6 +240,8 @@ used. The request is the same except for the processor:
 
 The result will be available in s3://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2.zarr/ .
 
+#### Generated cube on S3 
+
 One level of the leveled cube now looks like the following:
 
 ```text
@@ -255,8 +269,10 @@ Attributes:
     Conventions:  CF-1.4
     TileSize:     2048:2048
 ```
+  
+### Input tables
 
-### Input tables as separate files
+#### Input table as separate files
 
 Instead of specifying the inputs in a parameter inputTableJson the inputs can be provided in a separate file. This file
 is referenced in parameter inputTable in the request. The table file looks like the followng:
@@ -271,6 +287,8 @@ input   timeIndex   writeChunksOnly
 - The headline names the columns which become parameters. input is considered as input product.
 - The separator between colums is the TAB character.
 - There is one line with writeChunksOnly false to write the metadata of the cube.
+     
+#### Table formatting tool
 
 This file can be generated with the cubetable.py tool available with Calvalus:
 
@@ -296,6 +314,8 @@ the additional columns. Example:
 ls /calvalus/projects/okosat/l3-msi-0.7/32V/2025/02/*/*nc | cubetable.py > special-requests/okosat-msi-32v-2025-02.table
 ```
 
+#### Request submission with separate file
+
 When the separate table is used then it depends on the tool used to submit the request how to refer to the table:
 
 - calvalus request submit *request* *table*
@@ -314,7 +334,7 @@ cht special-requests/okosat-msi-32v-2025-02.json --inputTable file:///home/cvop/
 cht special-requests/okosat-msi-32v-2025-02-with-inputTable.json
 ```
 
-and the request with inputTable for the third way of submitting:
+and the request with inputTable:
 
 ```json
 {
@@ -337,7 +357,9 @@ and the request with inputTable for the third way of submitting:
 }
 ```
 
-### Time variable consolidation of a leveled or plain cube
+### Cube consolidation
+
+#### Time variable consolidation of a leveled or plain cube
 
 After generation of the cube all values of the time variable are in separate files, each file containing a single value
 only. Reading the cube requires access to all the time files. To speed this up the cube shall be consolidated. This
@@ -359,11 +381,14 @@ re-writes all time values into a single chunk for the complete time series.
   cases.
 - The target cube (in the moment) is named in processorCall, outputDir, and outputPattern.
 
-### Time-chunked cube generation request
+### Time-chunked cubes
 
 In addition to either a plain or a leveled cube a time-chunked cube can be generated. A time-chunked cube optimises time
-series access. The time-chunked cube is generated from the same Level-3 inputs as the leveled cube or plain cube. The
-request looks like the following.
+series access. The time-chunked cube is generated from the same Level-3 inputs as the leveled cube or plain cube. 
+    
+#### Request for time-chunked cube generation
+
+The request looks like the following.
 
 ```json
 {
@@ -423,6 +448,8 @@ request looks like the following.
 - Other parameters like queue or attempts can be overridden.
 - Reducing maxReducers from the default 16 to 8 is reasonable for this test as there is a single time chunk only. The
   number of reducers needs to be large enought not to overload a single reducer to collect its part of the output.
+         
+#### Time-chunked cube on S3
 
 The t-opt cube now looks like the following:
 
@@ -461,7 +488,7 @@ provided either by the request or by the calvalus configuration for the Calvalus
 
 For the cht client, the default location of this configuration is ~/.calvalus/calvalus.config . It can be overridden by
 an environment variable CALVALUS_CONFIG in the my script of the processing system instance. For the calvalus REST client
-the location of the calvalus configuration is in the content/ directory of the proxy server.
+the location of the calvalus configuration is in the content/ directory of the gateway server.
 
 The configuration for a target bucket s3://water-services on AWS is
 
@@ -476,7 +503,9 @@ fs.s3a.bucket.water-services.connection.ssl.enabled = false
 This either needs to be provided with the request, or it is part of the calvalus configuration in addition to the
 credentials for the primary file system bucket which for example may be s3://cyano .
 
-### Understanding cube generation: descriptor and processors
+### Understanding cube generation
+
+#### Processor descriptors
 
 There are three processor descriptors that corresond to the three example requests of the previous section. They use
 processors and writers of zarr for SNAP.
@@ -551,6 +580,8 @@ The descriptor complements the parameters provided in the request. It contains
   vcore
 - processor package
 - descriptor with authorisation for group bc
+      
+#### Processor implementation
 
 The processor package cubegen-1.6 contains the following files for cube generation processors that use the SNAP writer
 and jzarr:
@@ -572,6 +603,8 @@ and jzarr:
 - The first three files are the descriptors explained here.
 - The jar files and the shared library contain the implementation of the XCube SNAP operator and the writer for the
   xcube-levels and xcube-zarr format.
+                                          
+#### Processor descriptor for t-opt cubes
 
 The descriptor for time-chunked cube generation does not use the XCube SNAP operator and writer. It uses map-reduce to
 read the inputs, stream the data, and write time chunks. Several temporally subsequent input products contribute to a
@@ -654,7 +687,9 @@ CubeReducer of Calvalus implement this production type. The descriptor looks lik
 
 The mapper and reducer implementations are part of Calvalus. They are not part of the processor package.
 
-### Cube extension for non-consolidated cubes
+### Cube extension
+
+#### Extension of non-consolidated cubes
 
 If the cube is generated as described above and the time variable has NOT been consolidated then the approach for
 creating the cube can also be used to extend the cube by a time step. Usually, instead of a table of inputs the single
@@ -718,7 +753,7 @@ Attributes:
 The same approach can be used with plain cubes. The processor is cubegen-1.6/xcube-zarr instead of
 cubegen-1.6/xcube-levels .
 
-### Cube extension for consolidated cubes
+#### Cube extension for consolidated cubes
 
 If the cube is consolidated then appending to the cube cannot use the SNAP writer. The following request appends a time
 step to the cube:
@@ -741,7 +776,7 @@ step to the cube:
 - The processorCall parameter contains the framenumber (timeIndex) to be added.
 - Chunk sizes and names not to be written in procesorCall must match the paramter values of the initial cube generation.
 
-### Cube extension for time-chunked cubes
+#### Cube extension for time-chunked cubes
 
 If there is a t-opt cube in addition to the leveled or plain one then the t-opt cube shall be extended as well. A
 request looks like the following:
@@ -761,10 +796,13 @@ request looks like the following:
 - The cube is named twice, in the processorCall parameter and in outputDir.
 - Chunk sizes and names not to be written must correspond to the values during initial t-opt cube generation
 
-### Cube extension explained: descriptors and processors
+### Understanding cube extension
 
-Extending a leveled cube is implemented in Python using xarray. The descriptor complements what has been specified in
-the request.
+Extending a leveled cube is implemented in Python using xarray. 
+
+#### Processor descriptors
+
+The descriptor complements what has been specified in the request.
 
 ```json
 {
@@ -819,7 +857,7 @@ The descriptor ```cube-extend-descriptor.json``` specifies
 - memory settings and defaults
 - authorisation for group bc
 
-Extending a t-opt cube is implemented as a Python processor as well.
+Extending a t-opt cube is implemented as a Python processor as well. The descriptor for that is the following:
 
 ```json
 {
@@ -884,6 +922,8 @@ These two processors use a shell script extend-cube.py and extend-t-opt-cube.py 
 - to call a python script that extends the cube locally
 - to push the updates back to the remote cube
 - to let Calvalus archive the .zmetadata to finish the transaction of the update
+         
+#### Processor implementation
 
 The processor package cubegen-1.6 contains the following files for these processors:
 
@@ -912,8 +952,10 @@ The processor package cubegen-1.6 contains the following files for these process
 - The same holds for extending t-opt cubes.
 
 ## Application part
+          
+This section describes how to migrate gen1-based cubes and cube extension workflows.
 
-### Overview
+### Cubes Overview
 
 The following table lists the current water service cubes with daily extension.
 
@@ -996,7 +1038,9 @@ The target can be
              
 If cubes are re-generated then MSI cubes should be in UTM projection instead of the geographic one used for the older cubes. OLCI cubes may also use a target grid that is close to the source pixel size. If the grid is geographic then equi-rectangular pixels are an option. 
 
-### Test requests for ARD generation and cube generation
+### OLCI Gdansk cube
+
+#### Test request for ARD generation
 
 The Level 2 products for the historical data are already processed. To bring them into the form the cube requires they shall be reprojected and restricted to the desired variables. The request uses a processor ws-olci-ard-gdansk and a polygon as spatial input filter.
 
@@ -1131,7 +1175,9 @@ The SNAP graph computes chlorophyll, merges with the input again, reprojects to 
 
 This can be applied to the complete series of Level 2. 
 The Graph and processor could be generalised regarding the area and reprojection parameters to cover other areas as well.
-                     
+ 
+#### Test request for cube generation
+
 The cube generation request uses the processor described in the reference section. The generation of a plain cube is shown here. It can be a leveled cube instead, and a t-opt cube can be generated in addition.
 
 ```json
@@ -1152,6 +1198,8 @@ The cube generation request uses the processor described in the reference sectio
     "snap"             : "snap-9.6cv"
 }
 ```
+   
+#### Generating the input table
 
 The table *test-ws-olci-cube-gdansk.table* can be generated with
 
@@ -1162,7 +1210,7 @@ ls /calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/*nc \
 > special-requests/test-ws-olci-cube-gdansk.table
 ```
 
-The sort command sorts the files by acquisition date (form position after the 12th _). cubetable.json adds count and false or true like in
+The sort command sorts the files by acquisition date (from position after the 11th _). cubetable.py adds count and false or true like in
 
 ```shell
 ls /calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/*nc \
@@ -1179,7 +1227,9 @@ input   timeIndex       writeChunksOnly
 /calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3B_OL_1_EFR____20260703T095411_20260703T095711_20260703T115154_0179_122_022_1980_MAR_O_NR_004.SEN3.nc        5       true
 /calvalus/projects/cyanoalert/olci-ard/Gdansk/2026/07/L2_of_L2_of_S3A_OL_1_EFR____20260704T082542_20260704T082842_20260704T102210_0180_141_178_1980_MAR_O_NR_004.SEN3.nc        6       true
 ```
-          
+ 
+#### Test cube on S3
+
 The generated cube looks like the following:
 
 ```txt
@@ -1214,15 +1264,9 @@ Steps to generate a new cube are:
   cube anld whether to add a t-opt cube, generate the table of inputs (see *Input tables as separate files* above),
   decide about variables to include or not to include.
 - Prepare the target bucket, check that there is no cube with its bucket path, prepare credentials (see *Credentials*
-  above), use *name*.levels for a leveled cube, *name*.zarr for a plain cube, and *name*-t.opt.zarr for a time-chunked
+  above), use *name*.levels for a leveled cube, *name*.zarr for a plain cube, and *name*-t-opt.zarr for a time-chunked
   cube.
 - Prepare and run a small test with a table that contains a few inputs only, and a target cube name with the prefix
   *test-*. Submit the test request, monitor it, and analyse the result, e.g. by opening a viewer via a Jupyter notebook
   or by opening with xarray.
 - Submit the large request, monitor progress
-
-### Differences between gen1-based cubes and SNAP-writer-based cubes
-
-### How to convert a gen1-based processing chain
-
-
