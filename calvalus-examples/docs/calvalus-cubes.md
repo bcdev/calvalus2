@@ -144,7 +144,7 @@ A request to convert this time series into a cube is specified as a JSON text fi
 ```json
 {
   "productionName": "OKOSAT MSI 32V cube",
-  "processor": "cubegen-1.6/xcube-levels",
+  "processor": "cubegen-2.0/xcube-levels",
   "processorParameters": {
     "parameters": {
       "timeAxisLength": 3,
@@ -202,7 +202,7 @@ used. The request is the same except for the processor:
 ```json
 {
   "productionName": "OKOSAT MSI 32V cube",
-  "processor": "cubegen-1.6/xcube-zarr",
+  "processor": "cubegen-2.0/xcube-zarr",
   "processorParameters": {
     "parameters": {
       "timeAxisLength": 3,
@@ -339,7 +339,7 @@ and the request with inputTable:
 ```json
 {
   "productionName": "OKOSAT MSI 32V cube",
-  "processor": "cubegen-1.6/xcube-zarr",
+  "processor": "cubegen-2.0/xcube-zarr",
   "processorParameters": {
     "parameters": {
       "timeAxisLength": 3,
@@ -368,7 +368,7 @@ re-writes all time values into a single chunk for the complete time series.
 ```json
 {
   "productionName": "OKOSAT MSI 32V cube consolidation",
-  "processor": "cubegen-1.6/xcube-consolidate",
+  "processor": "cubegen-2.0/xcube-consolidate",
   "processorCall": "consolidate-cube.py s3a://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2.levels",
   "outputDir": "s3a://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2.levels",
   "outputPattern": "-d test-okosat-s2-l3-32V-Norway-v2.levels",
@@ -393,7 +393,7 @@ The request looks like the following.
 ```json
 {
   "productionName": "OKOSAT S2 32V t-opt cube",
-  "processor": "cubegen-1.6/xcube-t-opt",
+  "processor": "cubegen-2.0/xcube-t-opt",
   "inputTableJson": {
     "entry": [
       {
@@ -439,7 +439,7 @@ The request looks like the following.
 }
 ```
 
-- The processor is cubegen-1.6/xcube-t-opt.
+- The processor is cubegen-2.0/xcube-t-opt.
 - The input table and the input format is the same as with the previous requests to create the main cube.
 - The variables to be included in the cube are listed. The RGB channels are usually dropped for the time-chunked cube.
 - The extent of the cube as well as the chunking is defined.
@@ -510,7 +510,7 @@ credentials for the primary file system bucket which for example may be s3://cya
 There are three processor descriptors that corresond to the three example requests of the previous section. They use
 processors and writers of zarr for SNAP.
 
-The descriptor for cubegen-1.6/xcube-levels looks like the following:
+The descriptor for cubegen-2.0/xcube-levels looks like the following:
 
 ```json
 {
@@ -540,7 +540,7 @@ The descriptor for cubegen-1.6/xcube-levels looks like the following:
   "processingMemory": "7680",
   "snap.tileCache": "3072",
   "mapreduce.map.cpu.vcores": "4",
-  "processorBundles": "cubegen-1.6",
+  "processorBundles": "cubegen-2.0",
   "calvalus": "calvalus-2.29",
   "snap": "snap-9.7cv",
   "processorDescriptor": {
@@ -583,11 +583,11 @@ The descriptor complements the parameters provided in the request. It contains
       
 #### Processor implementation
 
-The processor package cubegen-1.6 contains the following files for cube generation processors that use the SNAP writer
+The processor package cubegen-2.0 contains the following files for cube generation processors that use the SNAP writer
 and jzarr:
 
 ```text
-  /calvalus-production2:/cyanoalert/calvalus/software/1.0/cubegen-1.6:
+  /calvalus-production2:/cyanoalert/calvalus/software/1.0/cubegen-2.0:
   total used in directory 4540 available 4 GiB       
   -rwxrwxr-x 1 cvop    1744 Nov 21 12:20 xcube-levels-descriptor.json*
   -rwxrwxr-x 1 cvop    1744 Nov 21 12:20 xcube-zarr-descriptor.json*   
@@ -698,7 +698,7 @@ input to be appended is directly listed in the request, together with its frame 
 ```json
 {
   "productionName": "OKOSAT MSI 32V cube extension 2025-02-04",
-  "processor": "cubegen-1.6/xcube-levels",
+  "processor": "cubegen-2.0/xcube-levels",
   "processorParameters": {
     "parameters": {
       "timeIndex": 3,
@@ -750,8 +750,8 @@ Attributes:
     TileSize:     2048:2048
 ```
 
-The same approach can be used with plain cubes. The processor is cubegen-1.6/xcube-zarr instead of
-cubegen-1.6/xcube-levels .
+The same approach can be used with plain cubes. The processor is cubegen-2.0/xcube-zarr instead of
+cubegen-2.0/xcube-levels .
 
 #### Cube extension for consolidated cubes
 
@@ -761,7 +761,7 @@ step to the cube:
 ```json
 {
   "productionName": "OKOSAT MSI cube 2025-06-04",
-  "processor": "cubegen-1.6/xcube-extend",
+  "processor": "cubegen-2.0/xcube-extend",
   "processorCall": "extend-levels-cube.py --chunksize_x 2048 --chunksize_y 2048 --names_not_to_be_written num_obs,num_passes,centered_mjd,centered_max,lat,lon --framenumber 3 s3a://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2.levels *.nc",
   "inputPath": "/calvalus/projects/okosat/l3-msi-0.7/32V/2025/02/04/20250204-P1D-L3-32V-60m-v0.7.nc",
   "outputDir": "s3a://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2.levels",
@@ -784,7 +784,7 @@ request looks like the following:
 ```json
 {
   "productionName": "OKOSAT MSI t-opt cube 2025-06-04",
-  "processor": "cubegen-1.6/xcube-extend-t-opt",
+  "processor": "cubegen-2.0/xcube-extend-t-opt",
   "processorCall": "extend-t-opt-cube.py --chunksize_x 128 --chunksize_y 128 --names_not_to_be_written num_obs,num_passes,centered_mjd,centered_max,lat,lon,red,green,blue --framenumber 3 s3a://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2-t_opt.zarr *.nc",
   "inputPath": "/calvalus/projects/okosat/l3-msi-0.7/32V/2025/02/04/20250204-P1D-L3-32V-60m-v0.7.nc",
   "outputDir": "s3a://water-services/Norway/test-okosat-s2-l3-32V-Norway-v2-t_opt.zarr",
@@ -818,7 +818,7 @@ The descriptor complements what has been specified in the request.
   "timeout": "1800",
   "executableMemory": "4096",
   "mapreduce.map.cpu.vcores": "4",
-  "processorBundles": "cubegen-1.6,conda-calvalus-1.5",
+  "processorBundles": "cubegen-2.0,conda-calvalus-1.5",
   "calvalus": "calvalus-2.29",
   "snap": "snap-9.7cv",
   "processorDescriptor": {
@@ -852,7 +852,7 @@ The descriptor complements what has been specified in the request.
 The descriptor ```cube-extend-descriptor.json``` specifies
 
 - production type and processor name
-- processor package cubegen-1.6 and a conda package conda-calvalus.
+- processor package cubegen-2.0 and a conda package conda-calvalus.
 - outputCompression dir2 to archive the zarr directory tree
 - memory settings and defaults
 - authorisation for group bc
@@ -874,7 +874,7 @@ Extending a t-opt cube is implemented as a Python processor as well. The descrip
   "timeout": "1800",
   "executableMemory": "4096",
   "mapreduce.map.cpu.vcores": "4",
-  "processorBundles": "cubegen-1.6,conda-calvalus-1.5",
+  "processorBundles": "cubegen-2.0,conda-calvalus-1.5",
   "calvalus": "calvalus-2.29",
   "snap": "snap-9.7cv",
   "processorDescriptor": {
@@ -908,7 +908,7 @@ Extending a t-opt cube is implemented as a Python processor as well. The descrip
 It specifies
 
 - production type and processor name extend-t-opt-cube
-- processor package cubegen-1.6 and a conda package conda-calvalus.
+- processor package cubegen-2.0 and a conda package conda-calvalus.
 - outputCompression dir2 and an outputPattern to recognise the result, to archive the zarr directory tree
 - memmory settings and defaults
 - authorisation for group bc
@@ -925,10 +925,10 @@ These two processors use a shell script extend-cube.py and extend-t-opt-cube.py 
          
 #### Processor implementation
 
-The processor package cubegen-1.6 contains the following files for these processors:
+The processor package cubegen-2.0 contains the following files for these processors:
 
 ```text
-  /calvalus-production2:/cyanoalert/calvalus/software/1.0/cubegen-1.6:
+  /calvalus-production2:/cyanoalert/calvalus/software/1.0/cubegen-2.0:
   total used in directory 4540 available 4 GiB    
   -rwxrwxr-x 1 cvop    1475 Dec  3 15:42 xcube-consolidate-descriptor.json*
   -rwxrwxr-x 1 cvop    1307 Dec  3 16:40 xcube-extend-descriptor.json*
@@ -1198,6 +1198,8 @@ The cube generation request uses the processor described in the reference sectio
     "snap"             : "snap-9.6cv"
 }
 ```
+
+- snap-9.6cv is used here instead of snap-9.7cv because the latter runs into a problem reading the NetCDF ARD inputs for a reason not yet understood.
    
 #### Generating the input table
 
@@ -1252,6 +1254,347 @@ Data variables:
 Attributes:
     Conventions:  CF-1.4
     TileSize:     512:512
+```
+  
+### Okosat OLCI cube generation workflow
+
+The Okosat OLCI workflow is triggered by ingestion of OLCI L1B NTC data about one day after acquisition. There are arount 10-20 input scenes per day intersecting the bounding box of Norway. They are processed and aggregated into a daily coverage which is added as one slice to a leveled cube and a t-opt cube.
+
+The followng subsections explain the workflow parameters and rules and the template requests.
+
+#### Workflow parameters
+                       
+There are parameters for where to actually start processing (cursor), where to insert into the data cubes (day and corresponding frame number), whether there are days without data (gaps). They are specified at the beginning of the workflow script *okosat-olci-nrt.py*.
+
+```python
+# start and optionally stop of production, e.g. one season
+# make sure cursor is not earlier than cube_sync_day
+cursor = "2026-10-24"
+cursor_stop = None
+cursor_date = datetime.strptime(cursor[:10], "%Y-%m-%d")
+
+# start of cube (frame number 0) or start of season with corresponding cube frame number
+#cube_sync_day = "2016-04-25"
+cube_sync_day = "2026-01-01"
+cube_sync_date = datetime.strptime(cube_sync_day, "%Y-%m-%d")
+cube_sync_frame = {
+    "norge": 3331,
+}
+
+# days without data to skip insertion into the cube and continue with next day
+irregular_gaps = {
+    "norge": ["2026-01-01", "2026-01-02", "2026-01-03"],
+}
+```
+
+There is a single region only with its geographic and metric coordinates in target projection UTM zone 33N. And there are parameters for one Sentinel-3 cycle of 27 days with a list of inputs, one list for the single region. The list saves the geographic query. The acquisitions are repeated in each cycle.
+
+```python
+# products to include determined once with a query for one cycle
+regions = {
+    "norge": ("POLYGON((2.375 71.950,32.550 71.950,32.550 57.650,2.375 57.650,2.375 71.950))",
+              "EPSG:32633,POLYGON((-75600 7958700,1132200 7958700,1132200 6425700,-75600 6425700,-75600 7958700))"),
+}
+platforms = [ "A", "B" ]
+# one file per region with the table of product identifiers for one cycle
+cycle_table_pattern = "tables/okosat-olci-{}.cycle"
+cycle_sync_day = "2025-05-05"
+cycle_sync_date = datetime.strptime(cycle_sync_day, "%Y-%m-%d")
+cycle_days = 27
+```
+
+Finally, there are several paths used for input determination or in requests. src_path on src_host is scanned for new inputs. Ingestion appends new entries to this file. 1l_root and l3_root are paths into the HDFS file system. cube_root is the target bucket location for the cubes. The precondition paths are used in rules for chaining sequential appends.
+
+```python
+# paths of inputs, intermediates, outputs
+src_host = "calvalus-production4"
+src_user = "cvop"
+src_report = "/home/cvop/ing-inst/olcintc.passed"
+l1_root = "/calvalus/eodata/OLCI_FR_L1/v2"
+l3_root = "/calvalus/projects/okosat/l3-olci-0.8"
+cube_root = "s3a://water-services/Norway"
+cube_precondition_root = "/okosat-olci-cube"
+t_opt_precondition_root = "/okosat-olci-t-opt-cube"
+version = "0.8"
+```
+
+#### Workflow rules
+                      
+The second part of the workflow script first parameterises the request generator (RcubeMonitor). The main parameters are those for step concurrency. Each of the l3 steps have an internal concurrency of the number of inputs such that the 30 may be up to ~450 concurrent tasks. There are two additional function calls to initialise the filter by the cycle table and the chaining rules for cube generation.
+
+```python
+rm = RcubeMonitor(
+    request="okosat-olci-nrt",
+    types=[("okosat-olci-l3",30),("okosat-olci-cube",1),("okosat-olci-t-opt-cube",1)],
+    logdir="log",
+    script="okosat-step.py",
+    polling="hjobs.py",
+    period=30,
+    simulation=False
+)
+
+rm.init_cycle_times(
+    cycle_sync_date, cycle_days, cycle_table_pattern, regions, platforms
+)
+rm.init_cube_sync(
+    cube_sync_date, cube_sync_frame, irregular_gaps, regions, cursor_date,
+    [cube_precondition_root, t_opt_precondition_root]
+)
+```
+
+The aggregator rule for processing and daily compositing collects all inputs filtered by the cycle filter parameterised above and runs the okosat-olci-l3 step. The request template and descrptor is explained in the next subsection. Processing parameters are date, region, polygon, grid, and version. Rule parameters are the time to wait for more inputs (half a day), an expected number of inputs (99, too high to be ever reached), time element and time format that parse the parenthesis of the precondition of each input to determine the day, the period (daily), two patterns to find out the date of an entry of the report and to find the previously processed inputs for a given date, and the chain tag shared with the cube requests to close and report the day after all steps for the day are done.
+
+```python
+# rule instance per region to sort daily inputs per region determined by relative orbit time offsets, and to process the complete day
+for region in regions:
+    rm.register_rule(
+        RegionalAggregatorRule(
+            rm,
+            precondition=l1_root + "/..../../../S3._OL_1_EFR____(........).*.zip",
+            step="okosat-olci-l3",
+            postcondition=l3_root + "/" + region + "/%Y/%m/%d", 
+            parameters=["date", "%Y-%m-%d", "region", region, "polygon", "'"+regions[region][0]+"'", "grid", "'"+regions[region][1]+"'", "version", version],
+            expected_size=99,
+            #time_threshold=120,
+            time_threshold=43200,
+            time_element="\\1",
+            time_format="%Y%m%d",
+            period=86400,
+            report_pattern="okosat-step.py okosat-olci-l3 date (....-..-..)",
+            done_pattern="okosat-step.py okosat-olci-l3 date {} .* version [^ ]* (.*) [^ ]*$",
+            chain=region+"-%Y-%m-%d"  
+        )
+    )
+```
+
+The two cube rules are triggered after the L3 step for a day is done. It is an okosat-olci-cube step and an okosat-olci-t-opt-cube step. Each of the two has a post-condition that contains the date. The CubePatternRule adds a second pre-condition with the same string for the previous day. In case of gaps it will be the day before the gap instead. This ensures that the cube step for a day can only be run if the previous day's cube step is successfully finished. time_element, time_format, and chain have the same purpose as with the rule above.
+
+```python
+# rule to generate cube steps in sequential order, after processing
+rm.register_rule(
+    CubePatternRule(
+        rm,
+        precondition=l3_root + "/(.*)/(..../../..)",
+        step="okosat-olci-cube",
+        postcondition=f"{cube_precondition_root}/\\1/%Y/%m/%d",
+        parameters=["date", "%Y-%m-%d", "region", "\\1", "version", version, "cube", cube_root, "prev"],
+        time_element="\\2",
+        time_format="%Y/%m/%d",
+        chain="\\1-%Y-%m-%d"
+    )
+)
+									  
+# rule to generate t-opt cube steps in sequential order, after processing
+rm.register_rule(
+    CubePatternRule(
+        rm,
+        l3_root + "/(.*)/(..../../..)",
+        "okosat-olci-t-opt-cube",
+        f"{t_opt_precondition_root}/\\1/%Y/%m/%d",
+        ["date", "%Y-%m-%d", "region", "\\1", "version", version, "cube", cube_root, "prev"],
+        time_element="\\2", 
+        time_format="%Y/%m/%d",
+        chain="\\1-%Y-%m-%d"
+    )
+)
+```
+    
+The trigger scans the src_report (.passed file) of ingestion for new enties. This works similar to a tail -f on the shell. There must be a password-less ssh to the host as user src_user by ssh key authentication. New files are filtered by the pattern and by begin and optionally end. Further filtering by the repeat cycle list is done in the aggregator rule above. The scan is updated every 5 minutes. The wait_for_completion call is an endless loop to wait for steps to finish, apply rules, and start steps with mature pre-conditions.
+
+```python
+# ingestion-based trigger for new inputs, generates events for aggregator rule above
+# /calvalus/eodata/OLCI_FR_L1/v2/2025/07/14/S3B_OL_1_EFR____20250714T081737_20250714T082037_20250715T110007_0179_108_363_3600_MAR_O_NT_004.SEN3.zip
+rm.register_trigger(
+    RMonitor.RemoteFileTailTrigger(
+        rm,
+        host=src_host,
+        user=src_user,
+        path=src_report,
+        period=300,
+        begin=l1_root + "/" + cursor.replace("-", "/"),
+        end=l1_root + "/" + cursor_stop.replace("-", "/") if cursor_stop else None,
+        pattern=l1_root + "/..../../../S3._OL_1_EFR____.*.zip"
+    )
+)
+
+rm.wait_for_completion(stop_if_idle=False)
+```
+
+#### Request templates
+
+There is one request template for the Level 3 processing and aggregation step and one corresponding descriptor. The request selects the processor okosat-olci-l3 in package okosat-olci-1.1. The variable aggregation parameter is the target grid. All other parameters are constant for Okosat OLCI. They are specified in the descriptor below. Inputs are specified by ${input} which will be replaced by the comma-separated list of paths by the okosat-step.py implmentation (not shown here). The output directory (on Calvalus) is specified together with a pattern and a replacement to create nice file names for the daily L3 composites. The queue is specified to avoid that "default" is used.
+
+```json
+{
+    "productionName"   : "Okosat OLCI L3 ${region} ${date}",
+    "processor"        : "okosat-olci-1.1/okosat-olci-l3",
+    "aggregationParameters" : {
+        "parameters" : {
+            "planetaryGrid" : "${grid}"
+        }
+    },
+    
+    "inputPath"        : "${input}",
+    "dateRanges"       : "[${date}:${date}]",
+    "regionGeometry"   : "${polygon}",
+    "regionName"       : "${region}",
+
+    "outputDir"        : "${output}",
+    "outputVersion"    : "0.8",
+    "outputFormat"     : "NetCDF4-BEAM",
+    "outputRegex"      : "L3_(....)-(..)-(..)_.*",
+    "outputReplacement" : "$1$2$3-P1D-L3-${region}-300m-v0.8",
+
+    "queue"            : "cyano"
+}
+```
+
+The descriptor *okosat-olci-l3-descriptor.json* specifies the processor okosat-olci in processor package okosat-olci-1.1 to be applied. The Calvalus wrapper shall not try to check intersection or subset the input or output. the aggregation parameters are complete except for the planetary grid that is specified with the request template above. They apply the quality_indicator flag to several variables and select the temporal contribution closer to the nadir line if there are overlapping contributions. There is a single reducer to allow formatting of the output within this single reducer without a separate formatting request. OkosatOlciL3Customizer cuts off auxiliary variables like number of observations and chooses adequate data types for the different output variables.
+
+Processing settings allow for 35% failure to handle cases with 3 contributions where one of them in fact does not overlap. The test is bounding box against bounding box such that there are cases where the actual overlap is zero and processing fails. Memory is configured with 10 GB for processing, 7 GB for reading and sorting/streaming the input after processing (mainly no conflict as processing is done when this memory increases while the output is loaded), and 4 GB for the aggregation and output formatting. Group bc is authorised to use the processor.
+
+The descriptor is stored in the processor package. It is cached by the Calvalus Gateway service.
+
+```json
+{
+    "productionType"   : "l3-agg",
+    "processorName"    : "okosat-olci",
+
+    "checkintersection": "false",
+    "inputSubsetting"  : "false",
+    "outputSubsetting" : "false",
+
+    "aggregationParameters" : {
+        "parameters" : {
+            "numRows" : "-300",
+            "compositingType" : "MOSAICKING",
+            "superSampling" : "1",
+            "maskExpr" : "red > 0.0",
+            "variables" : {
+                "variable" : [ {
+                    "name" : "centered",
+                    "expr" : "quality_indicator == 1 ?  (7000 - abs(X - 3584)-abs(Y-2045)) : (7000 - abs(X - 3584)-abs(Y-2045)) * 0.0001"
+                }, {
+                    "name" : "CHL",
+                    "expr" : "quality_indicator == 1 and CHL_ >= 0.0 ? CHL_ : NaN"
+                }, {
+                    "name" : "Turbidity",
+                    "expr" : "quality_indicator == 1 and Turbidity_ >= 0.0 ? Turbidity_ : NaN"
+                }, {
+                    "name" : "adg",
+                    "expr" : "quality_indicator == 1 and adg_ >= 0.0 ? adg_ : NaN"
+                }, {
+                    "name" : "SDD",
+                    "expr" : "quality_indicator == 1 and SDD_ >= 0.0 ? SDD_ : NaN"
+                }, {
+                    "name" : "CHL_algo",
+                    "expr" : "quality_indicator == 1 ? CHL_algo_ : 0"
+                }, {
+                    "name" : "Turbidity_algo",
+                    "expr" : "quality_indicator == 1 ? Turbidity_algo_ : 0"
+                }, {
+                    "name" : "SDD_algo",
+                    "expr" : "quality_indicator == 1 ? SDD_algo_ : 0"
+                }, {
+                    "name" : "TIME",
+                    "expr" : "quality_indicator == 1 ? TIME_ : NaN"
+                } ] },
+            "aggregators" : {
+                "aggregator" : [ {
+                    "type" : "ON_MAX_SET",
+                    "onMaxVarName" : "centered",
+                    "setVarNames" : "CHL,Turbidity,adg,SDD,CHL_algo,Turbidity_algo,SDD_algo,TIME,red,green,blue"
+                } ]
+            }
+        }
+    },
+    "maxReducers"      : "1",
+
+    "formattingParameters" : {
+	"parameters": {
+	    "productCustomizer" : {
+		"type": "OkosatOlciL3Customizer"
+	    }
+	}
+    },
+
+    "queue"            : "default",
+    "failurePercent"   : "35",
+    "attempts"         : "3",
+    "timeout"          : "3600",
+    "executableMemory" : "10240",
+    "mapreduce.map.java.opts" : "-Xmx7168M",
+    "aggregationMemory": "4096",
+    
+    "processorBundles" : "okosat-olci-1.1",
+    "calvalus"         : "calvalus-2.29",
+    "snap"             : "snap-9.7cv",
+
+    "processorDescriptor": {
+        "title": "Okosat water quality and OWT switching processor and aggregator for OLCI",
+        "version": "1.1",
+        "description": "Performs atmospheric correction with three different ANNs, determines OWT, switches between ANNs depending on OWT, reprojects to UTM grid",
+        "authorisation": [ "group:bc" ],
+        "inputProductTypes": [ "OLCI_L1B", "OL_1_EFR", "OL_1_ERR" ],
+        "outputProductType": "Okosat_L3",
+        "outputFormats": [ "NetCDF4", "NetCDF", "GeoTIFF", "BEAM-DIMAP" ],
+        "outputBandDescriptor": {
+            "CHL": { "title": "Chlorophyll concentration",
+                        "type": "float" },
+            "Turbidity": { "title": "Turbidity",
+                        "type": "float" },
+            "adg": { "title": "ADG",
+                        "type": "float" },
+            "SDD": { "title": "Secchi Disk Depth",
+                        "type": "float" },
+            "CHL_algo": { "title": "Chlorophyll concentration",
+                        "type": "byte" },
+            "Turbidity_algo": { "title": "Turbidity",
+                        "type": "byte" },
+            "SDD_algo": { "title": "SDD",
+                        "type": "byte" },
+            "TIME": { "title": "Time of day",
+                        "type": "float" },
+            "red": { "title": "TOA red",
+                        "type": "float" },
+            "green": { "title": "TOA green",
+                        "type": "float" },
+            "blue": { "title": "TOA blue",
+                        "type": "float" }
+        }
+    }
+}
+```
+  
+The following two request templates extend the leveled cube and the t-opt cube respectively. They require the specification of the output cube in several parameters. This will be simplified in a later version. The main parameter is the frame number (and the cube root bucket path).
+
+```json
+{
+    "productionName"    : "OKOSAT OLCI cube ${region} ${date}",
+    "processor"         : "cubegen-2.0/xcube-extend",
+    
+    "processorCall"     : "extend-cube.py --chunksize_x 2048 --chunksize_y 2048 --names_not_to_be_written num_obs,num_passes,centered_mjd,centered_max,lat,lon --framenumber ${framenumber} ${cube}/okosat-s3-l3-Norway-v2.levels *.nc",
+    
+    "inputPath"         : "${input}/.*nc",
+    "outputDir"         : "${cube}/okosat-s3-l3-Norway-v2.levels",
+    "outputPattern"     : "-d okosat-s3-l3-Norway-v2.levels",
+    
+    "queue"             : "cyano"
+}
+```
+  
+```json
+{
+    "productionName"    : "Okosat OLCI t-opt cube ${region} ${date}",
+    "processor"         : "cubegen-2.0/xcube-extend-t-opt",
+    
+    "processorCall"     : "extend-t-opt-cube.py --chunksize_x 128 --chunksize_y 128 --names_not_to_be_written num_obs,num_passes,centered_mjd,centered_max,lat,lon,red,green,blue --framenumber ${framenumber} ${cube}/okosat-s3-l3-Norway-v2-t_opt.zarr *.nc",
+
+    "inputPath"         : "${input}/.*nc",
+    "outputDir"         : "${cube}/okosat-s3-l3-Norway-v2-t_opt.zarr",
+    
+    "queue"             : "cyano"
+}
 ```
 
 ### How to generate a new cube
