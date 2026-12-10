@@ -66,7 +66,8 @@ public class CalvalusHadoopParameters extends Configuration {
      */
     public String maxDateOf(String dateRanges) {
         if (dateRanges == null) { return null; }
-        return dateRanges.substring(1, dateRanges.length() - 1).split(":")[1].trim();
+        final String[] ranges = dateRanges.substring(1, dateRanges.length() - 1).split(",");
+        return ranges[ranges.length-1].split(":")[1].trim();
     }
 
     /**
