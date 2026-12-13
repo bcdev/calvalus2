@@ -1194,13 +1194,10 @@ The cube generation request uses the processor described in the reference sectio
     "inputTable"       : "file:///home/cvop/cyanoalert-inst/special-requests/test-ws-olci-cube-gdansk.table",
     "inputFormat"      : "NetCDF4-BEAM",
     "outputDir"        : "s3a://bc-demo-cubes/Sweden/",
-    "outputReplacement": "test-ws-s3-l2-gdansk-Sweden-v2",
-    "snap"             : "snap-9.6cv"
+    "outputReplacement": "test-ws-s3-l2-gdansk-Sweden-v2"
 }
 ```
 
-- snap-9.6cv is used here instead of snap-9.7cv because the latter runs into a problem reading the NetCDF ARD inputs for a reason not yet understood.
-   
 #### Generating the input table
 
 The table *test-ws-olci-cube-gdansk.table* can be generated with
