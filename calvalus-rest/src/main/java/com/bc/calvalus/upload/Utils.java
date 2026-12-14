@@ -1,6 +1,6 @@
-package com.bc.calvalus.api;
+package com.bc.calvalus.upload;
 
-import com.bc.calvalus.api.model.BackendConfig;
+import com.bc.calvalus.upload.model.BackendConfig;
 import org.apache.catalina.realm.GenericPrincipal;
 import org.apache.catalina.realm.UserDatabaseRealm.UserDatabasePrincipal;
 import org.apache.commons.fileupload.FileItem;
@@ -11,7 +11,6 @@ import org.apache.commons.fileupload.servlet.ServletFileUpload;
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import java.security.Principal;
 import java.util.List;
 

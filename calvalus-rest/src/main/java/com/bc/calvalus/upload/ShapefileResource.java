@@ -1,6 +1,6 @@
-package com.bc.calvalus.api;
+package com.bc.calvalus.upload;
 
-import com.bc.calvalus.api.model.ShapefileModel;
+import com.bc.calvalus.upload.model.ShapefileModel;
 import com.bc.calvalus.commons.CalvalusLogger;
 import com.bc.calvalus.production.ProductionException;
 import com.sun.jersey.api.NotFoundException;
@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static com.bc.calvalus.api.Utils.getFileItem;
+import static com.bc.calvalus.upload.Utils.getFileItem;
 
 @Path("/shapefiles")
 public class ShapefileResource {

@@ -1,29 +1,18 @@
-package com.bc.calvalus.api.model;
+package com.bc.calvalus.upload.model;
 
-import com.bc.calvalus.api.ShapefileEntry;
-import com.bc.calvalus.api.Utils;
-import com.bc.calvalus.commons.CalvalusLogger;
-import com.bc.calvalus.inventory.AbstractFileSystemService;
+import com.bc.calvalus.upload.ShapefileEntry;
 import com.bc.calvalus.production.ProductionException;
-import com.bc.calvalus.production.ServiceContainer;
-import com.bc.calvalus.production.hadoop.HadoopServiceContainerFactory;
 import org.apache.hadoop.fs.FileStatus;
 import org.apache.hadoop.security.UserGroupInformation;
 
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
-import javax.ws.rs.core.StreamingOutput;
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.security.PrivilegedExceptionAction;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.logging.Logger;
 
 public class ShapefileModel extends FileBasedModel {
 

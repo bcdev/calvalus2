@@ -1,4 +1,4 @@
-package com.bc.calvalus.api;
+package com.bc.calvalus.upload;
 
 import javax.xml.bind.annotation.XmlRootElement;
 import java.util.Date;

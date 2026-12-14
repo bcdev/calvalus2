@@ -1,7 +1,6 @@
-package com.bc.calvalus.api;
+package com.bc.calvalus.upload;
 
-import com.bc.calvalus.api.model.BackendConfig;
-import com.bc.calvalus.api.model.ProcessorPackageModel;
+import com.bc.calvalus.upload.model.ProcessorPackageModel;
 import com.bc.calvalus.commons.CalvalusLogger;
 import com.bc.calvalus.processing.BundleDescriptor;
 import com.bc.calvalus.production.ProductionException;

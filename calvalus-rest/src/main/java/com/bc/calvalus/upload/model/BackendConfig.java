@@ -1,4 +1,4 @@
-package com.bc.calvalus.api.model;
+package com.bc.calvalus.upload.model;
 
 import com.bc.calvalus.production.ProductionServiceConfig;
 

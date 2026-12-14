@@ -1,27 +1,16 @@
-package com.bc.calvalus.api.model;
+package com.bc.calvalus.upload.model;
 
-import com.bc.calvalus.api.Utils;
-import com.bc.calvalus.commons.CalvalusLogger;
 import com.bc.calvalus.commons.shared.BundleFilter;
 import com.bc.calvalus.inventory.AbstractFileSystemService;
 import com.bc.calvalus.processing.BundleDescriptor;
 import com.bc.calvalus.production.ProductionException;
-import com.bc.calvalus.production.ServiceContainer;
-import com.bc.calvalus.production.hadoop.HadoopServiceContainerFactory;
 import org.apache.hadoop.fs.FileStatus;
 
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.Collections;
 import java.util.List;
-import java.util.logging.Logger;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * TODO add API doc

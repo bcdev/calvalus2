@@ -1,4 +1,4 @@
-package com.bc.calvalus.api.model;
+package com.bc.calvalus.ogcapiprocesses.model;
 
 import java.io.File;
 import java.util.ArrayList;
